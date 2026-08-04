@@ -50,10 +50,10 @@ Xem code mẫu (DeepEval/RAGAS/TruLens) chi tiết trong `README.md` gốc mục
 
 ### Deliverable Evaluation
 
-- [ ] File `group_project/evaluation/golden_dataset.json` — 15+ cặp Q&A
-- [ ] File `group_project/evaluation/eval_pipeline.py` — script chạy evaluation
-- [ ] File `group_project/evaluation/results.md` — bảng điểm + phân tích
-- [ ] So sánh A/B ít nhất 2 configs
+- [x] File `group_project/evaluation/golden_dataset.json` — 15+ cặp Q&A
+- [x] File `group_project/evaluation/eval_pipeline.py` — script chạy evaluation
+- [x] File `group_project/evaluation/results.md` — bảng điểm + phân tích
+- [x] So sánh A/B ít nhất 2 configs
 
 ---
 
@@ -82,7 +82,7 @@ Xem code mẫu (DeepEval/RAGAS/TruLens) chi tiết trong `README.md` gốc mục
 | Nguyễn Phúc Hưng | [MSSV] | Task 1, 2, 3 (Data Collection, Crawling, MarkItDown) | `feature/task123-hung-data` | In Progress |
 | Tùng | [MSSV] | Task 4, 5, 6 (Chunking, ChromaDB, Semantic Search & BM25) | `feature/task456-tung-indexing-search` | In Progress |
 | Phong | [MSSV] | Task 7, 8, 9 (RRF Reranking, PageIndex Fallback & Pipeline) | `feature/task789-phong-rerank-pipeline` | In Progress |
-| Nguyễn Tuấn Vũ (Lead) | [MSSV] | Task 10, Web UI & RAG Evaluation (Generation, Streamlit, RAGAS/DeepEval) | `feature/task10-ui-eval-vu` | In Progress |
+| Nguyễn Tuấn Vũ (Lead) | [MSSV] | Task 10, Web UI & RAG Evaluation (Generation, Streamlit, RAGAS/DeepEval) | `feature/task10-ui-eval-vu` | Completed |
 
 ---
 
