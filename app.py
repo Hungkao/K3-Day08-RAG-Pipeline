@@ -1,5 +1,5 @@
 """
-RAG Chatbot — University Services (Ultra-Premium Expert Glassmorphic Edition)
+RAG Chatbot — University Services (Ultra-Premium Expert Gemini-Style Edition)
 Streamlit app kết nối RAG Retrieval (Task 9), Generation (Task 10) và Dashboard RAGAS Evaluation Benchmark.
 
 Chạy:
@@ -31,7 +31,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Custom CSS nâng cao đồng bộ màu Indigo, Glassmorphic Depth, Chat Input Gradient & Avatar styling
+# Custom CSS nâng cao đồng bộ màu Indigo, Gemini-Style Chat Bubbles & Auto-scroll Container
 st.markdown(
     """
     <style>
@@ -57,16 +57,16 @@ st.markdown(
         color: #818cf8 !important;
     }
 
-    /* Hero Banner Header — Real Glassmorphism */
+    /* Hero Banner Header — Real Glassmorphism Compact */
     .hero-container {
         background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 20px;
-        padding: 26px 36px;
-        margin-bottom: 22px;
-        box-shadow: 0 12px 36px 0 rgba(0, 0, 0, 0.35);
+        border-radius: 16px;
+        padding: 16px 24px;
+        margin-bottom: 12px;
+        box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.3);
     }
 
     .hero-badge {
@@ -74,17 +74,17 @@ st.markdown(
         background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
         color: white;
         font-weight: 700;
-        font-size: 0.75rem;
-        padding: 4px 16px;
-        border-radius: 20px;
+        font-size: 0.7rem;
+        padding: 3px 12px;
+        border-radius: 16px;
         text-transform: uppercase;
         letter-spacing: 1px;
-        margin-bottom: 12px;
-        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+        margin-bottom: 6px;
+        box-shadow: 0 3px 10px rgba(99, 102, 241, 0.4);
     }
 
     .hero-title {
-        font-size: 2.4rem;
+        font-size: 1.8rem;
         font-weight: 800;
         color: #ffffff;
         margin: 0;
@@ -93,69 +93,84 @@ st.markdown(
 
     .hero-subtitle {
         color: #94a3b8;
-        font-size: 1.05rem;
-        margin-top: 8px;
+        font-size: 0.92rem;
+        margin-top: 4px;
     }
 
-    /* Status Bar Cards — Enhanced Glassmorphism */
+    /* Status Bar Cards — Enhanced Glassmorphism Compact */
     .status-card {
         background: rgba(30, 41, 59, 0.55);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 14px;
-        padding: 14px 18px;
+        border-radius: 12px;
+        padding: 8px 12px;
         text-align: center;
         transition: all 0.3s ease;
     }
     .status-card:hover {
-        transform: translateY(-3px);
+        transform: translateY(-2px);
         border-color: rgba(99, 102, 241, 0.5);
-        box-shadow: 0 8px 24px rgba(99, 102, 241, 0.25);
+        box-shadow: 0 6px 18px rgba(99, 102, 241, 0.25);
     }
     .status-card .val {
-        font-size: 1.1rem;
+        font-size: 0.95rem;
         font-weight: 700;
         color: #f8fafc;
     }
     .status-card .lbl {
-        font-size: 0.75rem;
+        font-size: 0.68rem;
         color: #94a3b8;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-    }
-
-    /* Welcome Empty State Card */
-    .empty-state-card {
-        background: rgba(30, 41, 59, 0.4);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px dashed rgba(99, 102, 241, 0.35);
-        border-radius: 18px;
-        padding: 40px;
-        text-align: center;
-        margin: 20px 0;
-    }
-    .empty-state-icon {
-        font-size: 3.8rem;
-        margin-bottom: 12px;
-    }
-    .empty-state-title {
-        font-size: 1.45rem;
-        font-weight: 700;
-        color: #f8fafc;
-    }
-    .empty-state-text {
-        color: #94a3b8;
-        font-size: 0.98rem;
-        max-width: 620px;
-        margin: 10px auto 22px auto;
     }
 
     /* Sidebar Styling */
     [data-testid="stSidebar"] {
         background-color: #0f172a;
         border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Native Chat Message — Alignment at the bottom sát đuôi bong bóng */
+    div[data-testid="stChatMessage"] {
+        background-color: transparent !important;
+        padding: 4px 8px !important;
+        align-items: flex-end !important; /* Ép cả Avatar User và Bot nằm sát đáy */
+    }
+
+    /* Đẩy Avatar User sang bên PHẢI và sát đáy đuôi bong bóng */
+    div[data-testid="stChatMessage"]:has(div[aria-label="Chat message from user"]) {
+        flex-direction: row-reverse !important;
+    }
+    div[data-testid="stChatMessage"]:has(div[aria-label="Chat message from user"]) div[data-testid="stChatMessageAvatar"] {
+        margin-left: 10px !important;
+        margin-right: 0px !important;
+    }
+
+    /* Căn khoảng cách Avatar Bot bên TRÁI sát đáy */
+    div[data-testid="stChatMessage"]:has(div[aria-label="Chat message from assistant"]) div[data-testid="stChatMessageAvatar"] {
+        margin-right: 10px !important;
+        margin-left: 0px !important;
+    }
+
+    /* Bong bóng Chat User — Indigo Deep vuốt nhọn góc phải dưới */
+    div[data-testid="stChatMessage"]:has(div[aria-label="Chat message from user"]) div[data-testid="stMarkdownContainer"] {
+        background-color: #6366f1 !important;
+        color: #ffffff !important;
+        padding: 10px 16px !important;
+        border-radius: 18px 18px 4px 18px !important;
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35) !important;
+    }
+
+    /* Bong bóng Chat Assistant — Slate Dark Kính mờ vuốt nhọn góc trái dưới */
+    div[data-testid="stChatMessage"]:has(div[aria-label="Chat message from assistant"]) div[data-testid="stMarkdownContainer"] {
+        background-color: rgba(30, 41, 59, 0.8) !important;
+        color: #f8fafc !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        padding: 12px 18px !important;
+        border-radius: 18px 18px 18px 4px !important;
+        backdrop-filter: blur(12px) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
     }
 
     /* Source Card Styling */
@@ -165,8 +180,8 @@ st.markdown(
         -webkit-backdrop-filter: blur(14px);
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 12px;
-        padding: 14px 18px;
-        margin-bottom: 12px;
+        padding: 12px 16px;
+        margin-bottom: 10px;
         transition: all 0.25s ease-in-out;
     }
 
@@ -241,14 +256,14 @@ st.markdown(
         border-radius: 12px;
         text-align: left;
         transition: all 0.25s ease-in-out;
-        padding: 10px 14px;
+        padding: 8px 12px;
     }
 
     div.stButton > button:hover {
         background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
         color: #ffffff;
         border-color: rgba(139, 92, 246, 0.6);
-        transform: translateY(-3px);
+        transform: translateY(-2px);
         box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45);
     }
 
@@ -341,14 +356,20 @@ with col4:
         unsafe_allow_html=True,
     )
 
-st.markdown("<br>", unsafe_allow_html=True)
-
 # =============================================================================
-# SESSION STATE INITIALIZATION
+# SESSION STATE INITIALIZATION (Default Welcome Message from Bot)
 # =============================================================================
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+if "messages" not in st.session_state or not st.session_state.messages:
+    st.session_state.messages = [
+        {
+            "role": "assistant",
+            "content": "👋 **Xin chào! Tôi là Trợ lý AI Tra cứu Dịch vụ & Chính sách Sinh viên.**\n\nBạn cần tôi hỗ trợ thông tin gì về **Học phí, Học bổng, Ký túc xá** hay **Đăng ký học phần** hôm nay? Hãy chọn các chủ đề mẫu ở thanh bên trái hoặc nhập trực tiếp câu hỏi nhé!",
+            "sources": [],
+            "retrieval_source": "none",
+        }
+    ]
+
 if "pending_query" not in st.session_state:
     st.session_state.pending_query = None
 
@@ -386,7 +407,14 @@ with st.sidebar:
     col_clear, col_export = st.columns(2)
     with col_clear:
         if st.button("🗑️ Xóa Chat", use_container_width=True):
-            st.session_state.messages = []
+            st.session_state.messages = [
+                {
+                    "role": "assistant",
+                    "content": "👋 **Xin chào! Tôi là Trợ lý AI Tra cứu Dịch vụ & Chính sách Sinh viên.**\n\nBạn cần tôi hỗ trợ thông tin gì về **Học phí, Học bổng, Ký túc xá** hay **Đăng ký học phần** hôm nay?",
+                    "sources": [],
+                    "retrieval_source": "none",
+                }
+            ]
             st.rerun()
 
     with col_export:
@@ -410,111 +438,28 @@ with st.sidebar:
 tab_chat, tab_eval = st.tabs(["💬 AI Chatbot Live Demo", "📊 RAGAS Evaluation Benchmark"])
 
 # -----------------------------------------------------------------------------
-# TAB 1: AI CHATBOT LIVE DEMO
+# TAB 1: AI CHATBOT LIVE DEMO (Zero-Scroll Compact Layout)
 # -----------------------------------------------------------------------------
 with tab_chat:
 
-    # Empty State Welcome Card khi chưa có câu hỏi nào
-    if not st.session_state.messages:
-        st.markdown(
-            """
-            <div class="empty-state-card">
-                <div class="empty-state-icon">🎓</div>
-                <div class="empty-state-title">Xin chào! Tôi có thể giúp gì cho bạn hôm nay?</div>
-                <div class="empty-state-text">
-                    Hãy nhập câu hỏi vào ô bên dưới hoặc chọn một câu hỏi mẫu ở thanh công cụ bên trái để bắt đầu tra cứu quy định học phí, học bổng và ký túc xá!
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    # Khung Chat Cố Định 380px Tự Động Cuộn (Vừa khít 100vh màn hình, không cần cuộn trang)
+    chat_container = st.container(height=380)
 
-    # Display Chat History với Custom Avatars (🤖 cho Assistant, 🎓 cho User)
-    for msg in st.session_state.messages:
-        avatar_icon = "🎓" if msg["role"] == "user" else "🤖"
-        with st.chat_message(msg["role"], avatar=avatar_icon):
-            st.markdown(msg["content"])
-            if msg["role"] == "assistant" and "sources" in msg and msg["sources"]:
-                source_engine = msg.get("retrieval_source", "hybrid")
-                badge_class = "badge-pageindex" if source_engine == "pageindex" else "badge-hybrid"
-                badge_label = "⚡ HYBRID RERANKED" if source_engine == "hybrid" else "🔍 PAGEINDEX FALLBACK"
+    with chat_container:
+        # Display Chat History với Custom Avatars căn sát đáy
+        for msg in st.session_state.messages:
+            avatar_icon = "🎓" if msg["role"] == "user" else "🤖"
+            with st.chat_message(msg["role"], avatar=avatar_icon):
+                st.markdown(msg["content"])
+                if msg["role"] == "assistant" and "sources" in msg and msg["sources"]:
+                    source_engine = msg.get("retrieval_source", "hybrid")
+                    badge_class = "badge-pageindex" if source_engine == "pageindex" else "badge-hybrid"
+                    badge_label = "⚡ HYBRID RERANKED" if source_engine == "hybrid" else "🔍 PAGEINDEX FALLBACK"
 
-                with st.expander(f"📚 Nguồn tham khảo trích dẫn ({len(msg['sources'])} chunks)"):
-                    st.markdown(f'<span class="{badge_class}">{badge_label}</span>', unsafe_allow_html=True)
-                    st.markdown("<br>", unsafe_allow_html=True)
-                    for i, src in enumerate(msg["sources"], 1):
-                        meta = src.get("metadata", {})
-                        source_name = meta.get("source", "Unknown")
-                        doc_type = meta.get("type", "unknown")
-                        score = src.get("score", 0)
-                        score_pct = round(score * 100, 1) if score <= 1.0 else round(score, 2)
-                        bar_pct = min(100.0, max(5.0, score_pct))
-
-                        st.markdown(
-                            f"""
-                            <div class="source-card">
-                                <div>
-                                    <strong>[{i}] {source_name}</strong>
-                                    &nbsp;<span class="badge-type">{doc_type}</span>
-                                    &nbsp;<span class="badge-score">Match: {score_pct}%</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar-fill" style="width: {bar_pct}%;"></div>
-                                </div>
-                                <p style="color: #cbd5e1; font-size: 0.9rem; margin-top: 8px;">{src.get('content', '')[:300]}...</p>
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
-
-    # Query Input Handling
-    user_input = st.chat_input("Nhập câu hỏi của bạn về quy chế, học phí, học bổng đại học...")
-    query = user_input or st.session_state.pending_query
-
-    if query:
-        st.session_state.pending_query = None
-
-        # User message bubble với avatar Sinh viên 🎓
-        st.session_state.messages.append({"role": "user", "content": query})
-        with st.chat_message("user", avatar="🎓"):
-            st.markdown(query)
-
-        # Assistant message generation với avatar AI 🤖
-        with st.chat_message("assistant", avatar="🤖"):
-            with st.spinner("🧠 AI đang tổng hợp chính sách từ hàng ngàn tài liệu..."):
-                try:
-                    from src.task10_generation import generate_with_citation
-
-                    response = generate_with_citation(
-                        query,
-                        top_k=top_k,
-                        temperature=temperature,
-                        score_threshold=score_threshold,
-                        use_reranking=use_reranking,
-                    )
-                    answer = response.get("answer", "Chưa thể trả lời.")
-                    sources = response.get("sources", [])
-                    retrieval_source = response.get("retrieval_source", "hybrid")
-
-                except NotImplementedError:
-                    answer = "⚠️ **Task 10 chưa được implement.** Hãy hoàn thiện `src/task10_generation.py`!"
-                    sources = []
-                    retrieval_source = "none"
-                except Exception as e:
-                    answer = f"Tôi không thể xác minh thông tin này từ nguồn hiện có (Hệ thống đang quá tải hoặc hết hạn API key. Vui lòng thử lại sau)."
-                    sources = []
-                    retrieval_source = "none"
-
-                st.markdown(answer)
-
-                if sources:
-                    badge_class = "badge-pageindex" if retrieval_source == "pageindex" else "badge-hybrid"
-                    badge_label = "⚡ HYBRID RERANKED" if retrieval_source == "hybrid" else "🔍 PAGEINDEX FALLBACK"
-
-                    with st.expander(f"📚 Nguồn tham khảo trích dẫn ({len(sources)} chunks)"):
+                    with st.expander(f"📚 Nguồn tham khảo trích dẫn ({len(msg['sources'])} chunks)"):
                         st.markdown(f'<span class="{badge_class}">{badge_label}</span>', unsafe_allow_html=True)
                         st.markdown("<br>", unsafe_allow_html=True)
-                        for i, src in enumerate(sources, 1):
+                        for i, src in enumerate(msg["sources"], 1):
                             meta = src.get("metadata", {})
                             source_name = meta.get("source", "Unknown")
                             doc_type = meta.get("type", "unknown")
@@ -539,6 +484,80 @@ with tab_chat:
                                 unsafe_allow_html=True,
                             )
 
+    # Query Input Handling
+    user_input = st.chat_input("Nhập câu hỏi của bạn về quy chế, học phí, học bổng đại học...")
+    query = user_input or st.session_state.pending_query
+
+    if query:
+        st.session_state.pending_query = None
+
+        # User message bubble với avatar Sinh viên 🎓 bên phải sát đáy
+        st.session_state.messages.append({"role": "user", "content": query})
+
+        # Assistant message generation trong chat_container
+        with chat_container:
+            with st.chat_message("user", avatar="🎓"):
+                st.markdown(query)
+
+            with st.chat_message("assistant", avatar="🤖"):
+                with st.spinner("🧠 AI đang tổng hợp chính sách từ hàng ngàn tài liệu..."):
+                    try:
+                        from src.task10_generation import generate_with_citation
+
+                        response = generate_with_citation(
+                            query,
+                            top_k=top_k,
+                            temperature=temperature,
+                            score_threshold=score_threshold,
+                            use_reranking=use_reranking,
+                        )
+                        answer = response.get("answer", "Chưa thể trả lời.")
+                        sources = response.get("sources", [])
+                        retrieval_source = response.get("retrieval_source", "hybrid")
+
+                    except NotImplementedError:
+                        answer = "⚠️ **Task 10 chưa được implement.** Hãy hoàn thiện `src/task10_generation.py`!"
+                        sources = []
+                        retrieval_source = "none"
+                    except Exception as e:
+                        answer = f"Tôi không thể xác minh thông tin này từ nguồn hiện có (Hệ thống đang quá tải hoặc hết hạn API key. Vui lòng thử lại sau)."
+                        sources = []
+                        retrieval_source = "none"
+
+                    st.markdown(answer)
+
+                    if sources:
+                        badge_class = "badge-pageindex" if retrieval_source == "pageindex" else "badge-hybrid"
+                        badge_label = "⚡ HYBRID RERANKED" if retrieval_source == "hybrid" else "🔍 PAGEINDEX FALLBACK"
+
+                        with st.expander(f"📚 Nguồn tham khảo trích dẫn ({len(sources)} chunks)"):
+                            st.markdown(f'<span class="{badge_class}">{badge_label}</span>', unsafe_allow_html=True)
+                            st.markdown("<br>", unsafe_allow_html=True)
+                            for i, src in enumerate(sources, 1):
+                                meta = src.get("metadata", {})
+                                source_name = meta.get("source", "Unknown")
+                                doc_type = meta.get("type", "unknown")
+                                score = src.get("score", 0)
+                                score_pct = round(score * 100, 1) if score <= 1.0 else round(score, 2)
+                                bar_pct = min(100.0, max(5.0, score_pct))
+
+                                st.markdown(
+                                    f"""
+                                    <div class="source-card">
+                                        <div>
+                                            <strong>[{i}] {source_name}</strong>
+                                            &nbsp;<span class="badge-type">{doc_type}</span>
+                                            &nbsp;<span class="badge-score">Match: {score_pct}%</span>
+                                        </div>
+                                        <div class="progress-bar-bg">
+                                            <div class="progress-bar-fill" style="width: {bar_pct}%;"></div>
+                                        </div>
+                                        <p style="color: #cbd5e1; font-size: 0.9rem; margin-top: 8px;">{src.get('content', '')[:300]}...</p>
+                                    </div>
+                                    """,
+                                    unsafe_allow_html=True,
+                                )
+
         # Save assistant response to memory
         st.session_state.messages.append({
             "role": "assistant",
@@ -546,6 +565,7 @@ with tab_chat:
             "sources": sources,
             "retrieval_source": retrieval_source,
         })
+        st.rerun()
 
 
 # -----------------------------------------------------------------------------
