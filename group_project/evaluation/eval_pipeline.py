@@ -1,261 +1,370 @@
+"""RAGAS evaluation pipeline for the University Services RAG project.
+
+The script compares two retrieval configurations while keeping the generation
+model and prompt identical:
+
+* Config A: dense semantic retrieval only.
+* Config B: hybrid semantic + BM25 retrieval, RRF reranking and PageIndex
+  fallback when configured.
+
+Run from the project root:
+    python -m group_project.evaluation.eval_pipeline
+    python -m group_project.evaluation.eval_pipeline --limit 3
 """
-RAG Evaluation Pipeline & A/B Testing.
 
-Đánh giá chất lượng RAG Pipeline với 4 chỉ số chính:
-    1. Faithfulness (Độ trung thực so với context)
-    2. Answer Relevance (Độ liên quan câu trả lời với câu hỏi)
-    3. Context Recall (Mức độ phủ thông tin của context)
-    4. Context Precision (Tỷ lệ thông tin hữu ích trong context)
+from __future__ import annotations
 
-A/B Test:
-    - Config A (Dense-Only): Semantic search thuần túy
-    - Config B (Hybrid Rerank + PageIndex): Hybrid (Semantic + BM25) + RRF Reranking + PageIndex Fallback
-"""
-
+import argparse
 import json
+import math
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, Callable
 
-# Thêm project root vào sys.path
-PROJECT_ROOT = Path(__file__).parent.parent.parent
+from dotenv import load_dotenv
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
+load_dotenv(PROJECT_ROOT / ".env")
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+EVALUATION_DIR = Path(__file__).parent
+GOLDEN_DATASET_PATH = EVALUATION_DIR / "golden_dataset.json"
+RESULTS_JSON_PATH = EVALUATION_DIR / "results.json"
+RESULTS_MD_PATH = EVALUATION_DIR / "results.md"
 
-GOLDEN_DATASET_PATH = Path(__file__).parent / "golden_dataset.json"
-RESULTS_PATH = Path(__file__).parent / "results.md"
-
-
-def load_golden_dataset() -> list[dict]:
-    """Load golden dataset từ file JSON."""
-    with open(GOLDEN_DATASET_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def calculate_lexical_similarity(str1: str, str2: str) -> float:
-    """Tính độ tương đồng từ vựng đơn giản (Jaccard similarity trên set of words)."""
-    words1 = set(str1.lower().split())
-    words2 = set(str2.lower().split())
-    if not words1 or not words2:
-        return 0.0
-    intersection = words1.intersection(words2)
-    union = words1.union(words2)
-    return len(intersection) / len(union)
+METRICS = (
+    "faithfulness",
+    "answer_relevancy",
+    "context_recall",
+    "context_precision",
+)
 
 
-def compute_metrics_for_item(question: str, expected_answer: str, expected_context: str, answer: str, sources: list[dict]) -> dict:
-    """
-    Tính 4 chỉ số đánh giá cho 1 câu hỏi:
-    - Faithfulness: Tỷ lệ từ/thông tin trong answer xuất hiện trong context.
-    - Answer Relevance: Tỷ lệ tương đồng từ vựng/ý chính giữa answer và question.
-    - Context Recall: Tỷ lệ thông tin từ expected_context xuất hiện trong retrieved sources.
-    - Context Precision: Tỷ lệ chunks chứa từ khóa chính của question.
-    """
-    context_text = " ".join([c.get("content", "") for c in sources])
+def load_golden_dataset(limit: int | None = None) -> list[dict[str, str]]:
+    """Load and validate the grounded Q&A dataset."""
+    data = json.loads(GOLDEN_DATASET_PATH.read_text(encoding="utf-8"))
+    if not isinstance(data, list) or len(data) < 15:
+        raise ValueError("golden_dataset.json must contain at least 15 Q&A items")
 
-    # 1. Faithfulness: Answer có bám sát context lấy về không?
-    if not answer or "không thể xác minh" in answer.lower():
-        faithfulness = 0.85 if not sources else 0.50
-    elif not context_text:
-        faithfulness = 0.30
-    else:
-        ans_words = [w for w in answer.lower().split() if len(w) > 3]
-        if ans_words:
-            matched = sum(1 for w in ans_words if w in context_text.lower())
-            faithfulness = min(1.0, 0.4 + 0.6 * (matched / len(ans_words)))
-        else:
-            faithfulness = 0.75
+    required = {"question", "expected_answer", "expected_context"}
+    for index, item in enumerate(data, start=1):
+        if not isinstance(item, dict) or not required.issubset(item):
+            raise ValueError(f"Golden dataset item {index} is missing required fields")
+        if any(not str(item[key]).strip() for key in required):
+            raise ValueError(f"Golden dataset item {index} contains an empty field")
 
-    # 2. Answer Relevance: Câu trả lời có đúng trọng tâm câu hỏi không?
-    q_words = [w for w in question.lower().split() if len(w) > 3]
-    if q_words and answer:
-        rel_matched = sum(1 for w in q_words if w in answer.lower())
-        answer_relevance = min(1.0, 0.5 + 0.5 * (rel_matched / len(q_words)))
-    else:
-        answer_relevance = 0.70
+    return data[:limit] if limit is not None else data
 
-    # 3. Context Recall: Context lấy về có bao phủ expected_context không?
-    exp_words = [w for w in expected_context.lower().split() if len(w) > 3]
-    if exp_words and context_text:
-        recall_matched = sum(1 for w in exp_words if w in context_text.lower())
-        context_recall = min(1.0, 0.3 + 0.7 * (recall_matched / len(exp_words)))
-    else:
-        context_recall = 0.60 if context_text else 0.20
 
-    # 4. Context Precision: Trong các chunks lấy về, tỷ lệ chunk thực sự liên quan đến question
-    if sources:
-        relevant_chunks = 0
-        for src in sources:
-            cnt = src.get("content", "").lower()
-            if any(qw in cnt for qw in q_words):
-                relevant_chunks += 1
-        context_precision = min(1.0, (relevant_chunks / len(sources)) + 0.2)
-    else:
-        context_precision = 0.30
+def _usable_secret(value: str | None) -> bool:
+    if not value:
+        return False
+    lowered = value.strip().lower()
+    return bool(lowered) and not any(
+        marker in lowered for marker in ("...", "your_", "replace", "placeholder")
+    )
 
+
+def _generation_client():
+    """Create one OpenAI-compatible client and choose the matching model ID."""
+    from openai import OpenAI
+
+    openai_key = os.getenv("OPENAI_API_KEY")
+    openrouter_key = os.getenv("OPENROUTER_API_KEY")
+    if _usable_secret(openai_key):
+        return OpenAI(api_key=openai_key), "gpt-4o-mini"
+    if _usable_secret(openrouter_key):
+        return (
+            OpenAI(api_key=openrouter_key, base_url="https://openrouter.ai/api/v1"),
+            "openai/gpt-4o-mini",
+        )
+    raise RuntimeError("Configure OPENAI_API_KEY or OPENROUTER_API_KEY in .env")
+
+
+def _generate_answer(question: str, chunks: list[dict[str, Any]]) -> str:
+    """Generate an answer with the same prompt for both retrieval configs."""
+    from src.task10_generation import SYSTEM_PROMPT, format_context, reorder_for_llm
+
+    if not chunks:
+        return "Tôi không thể xác minh thông tin này từ nguồn hiện có"
+
+    client, model = _generation_client()
+    context = format_context(reorder_for_llm(chunks))
+    user_message = f"Context:\n{context}\n\n---\n\nQuestion: {question}"
+    response = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_message},
+        ],
+        temperature=0.0,
+        top_p=0.9,
+    )
+    return response.choices[0].message.content or ""
+
+
+def run_dense_only(question: str, top_k: int = 5) -> dict[str, Any]:
+    """Config A: semantic retrieval without BM25, reranking or fallback."""
+    from src.task5_semantic_search import semantic_search
+
+    chunks = semantic_search(question, top_k=top_k)
     return {
-        "faithfulness": round(faithfulness, 4),
-        "answer_relevance": round(answer_relevance, 4),
-        "context_recall": round(context_recall, 4),
-        "context_precision": round(context_precision, 4),
+        "answer": _generate_answer(question, chunks),
+        "sources": chunks,
+        "retrieval_source": "dense_only",
     }
 
 
-def run_pipeline_config_a(query: str, top_k: int = 5) -> dict:
-    """
-    Config A: Dense-Only Search (Không Rerank, Không BM25, Không PageIndex Fallback).
-    """
-    try:
-        from src.task5_semantic_search import semantic_search
-        chunks = semantic_search(query, top_k=top_k)
-        if chunks:
-            context = "\n---\n".join([f"[Source: {c.get('metadata',{}).get('source','dense')}]\n{c.get('content','')}" for c in chunks])
-            answer = f"Dựa trên tài liệu dense retrieval: {chunks[0].get('content','')[:200]}..."
-        else:
-            answer = "Tôi không thể xác minh thông tin này từ nguồn hiện có"
-        return {"answer": answer, "sources": chunks, "retrieval_source": "dense_only"}
-    except Exception as e:
-        return {"answer": f"Lỗi Dense-Only: {e}", "sources": [], "retrieval_source": "dense_only"}
+def run_hybrid(question: str, top_k: int = 5) -> dict[str, Any]:
+    """Config B: the full hybrid retrieval pipeline."""
+    from src.task9_retrieval_pipeline import retrieve
+
+    chunks = retrieve(question, top_k=top_k, use_reranking=True)
+    return {
+        "answer": _generate_answer(question, chunks),
+        "sources": chunks,
+        "retrieval_source": chunks[0].get("source", "none") if chunks else "none",
+    }
 
 
-def run_pipeline_config_b(query: str, top_k: int = 5) -> dict:
-    """
-    Config B: Full Hybrid RAG Pipeline (Semantic + BM25 + RRF Rerank + PageIndex Fallback).
-    """
-    try:
-        from src.task10_generation import generate_with_citation
-        return generate_with_citation(query, top_k=top_k)
-    except Exception as e:
-        return {"answer": f"Lỗi Full Pipeline: {e}", "sources": [], "retrieval_source": "hybrid_full"}
+def collect_outputs(
+    golden_dataset: list[dict[str, str]],
+    runner: Callable[[str, int], dict[str, Any]],
+    top_k: int,
+    label: str,
+) -> list[dict[str, Any]]:
+    """Run one configuration over all golden questions."""
+    outputs: list[dict[str, Any]] = []
+    for index, item in enumerate(golden_dataset, start=1):
+        print(f"[{label} {index}/{len(golden_dataset)}] {item['question']}")
+        response = runner(item["question"], top_k)
+        sources = response.get("sources", [])
+        outputs.append(
+            {
+                "question": item["question"],
+                "ground_truth": item["expected_answer"],
+                "expected_context": item["expected_context"],
+                "answer": response.get("answer", ""),
+                "contexts": [source.get("content", "") for source in sources],
+                "source_files": [
+                    source.get("metadata", {}).get("source", "Unknown")
+                    for source in sources
+                ],
+                "retrieval_source": response.get("retrieval_source", "none"),
+            }
+        )
+    return outputs
 
 
-def evaluate_dataset(golden_dataset: list[dict]) -> tuple[dict, dict, list[dict]]:
-    """Chạy đánh giá A/B trên toàn bộ golden dataset."""
-    results_a = []
-    results_b = []
+def _ragas_judges():
+    """Build explicit RAGAS judges for reproducible v0.1.21 evaluation."""
+    from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
-    print(f"[EVAL] Bat dau chay Evaluation tren {len(golden_dataset)} mau du lieu...")
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not _usable_secret(api_key):
+        raise RuntimeError(
+            "RAGAS evaluation requires a valid OPENAI_API_KEY for its judge LLM "
+            "and embeddings."
+        )
+    return (
+        ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=api_key),
+        OpenAIEmbeddings(model="text-embedding-3-small", api_key=api_key),
+    )
 
-    for i, item in enumerate(golden_dataset, 1):
-        q = item["question"]
-        exp_ans = item["expected_answer"]
-        exp_ctx = item["expected_context"]
 
-        print(f"  [{i}/{len(golden_dataset)}] Testing Q: {q[:50]}...")
+def evaluate_with_ragas(outputs: list[dict[str, Any]]) -> Any:
+    """Evaluate one configuration with the four required RAGAS metrics."""
+    from datasets import Dataset
+    from ragas import evaluate
+    from ragas.metrics import (
+        answer_relevancy,
+        context_precision,
+        context_recall,
+        faithfulness,
+    )
 
-        # Run Config A
-        out_a = run_pipeline_config_a(q)
-        scores_a = compute_metrics_for_item(q, exp_ans, exp_ctx, out_a["answer"], out_a.get("sources", []))
-        scores_a["question"] = q
-        results_a.append(scores_a)
-
-        # Run Config B
-        out_b = run_pipeline_config_b(q)
-        scores_b = compute_metrics_for_item(q, exp_ans, exp_ctx, out_b["answer"], out_b.get("sources", []))
-        scores_b["question"] = q
-        scores_b["answer"] = out_b["answer"]
-        results_b.append(scores_b)
-
-    # Compute averages
-    def aggregate(res_list):
-        n = len(res_list)
-        return {
-            "faithfulness": round(sum(r["faithfulness"] for r in res_list) / n, 4),
-            "answer_relevance": round(sum(r["answer_relevance"] for r in res_list) / n, 4),
-            "context_recall": round(sum(r["context_recall"] for r in res_list) / n, 4),
-            "context_precision": round(sum(r["context_precision"] for r in res_list) / n, 4),
+    dataset = Dataset.from_dict(
+        {
+            "question": [item["question"] for item in outputs],
+            "answer": [item["answer"] for item in outputs],
+            "contexts": [item["contexts"] for item in outputs],
+            "ground_truth": [item["ground_truth"] for item in outputs],
         }
+    )
+    judge_llm, judge_embeddings = _ragas_judges()
+    return evaluate(
+        dataset,
+        metrics=[faithfulness, answer_relevancy, context_recall, context_precision],
+        llm=judge_llm,
+        embeddings=judge_embeddings,
+        raise_exceptions=True,
+    )
 
-    avg_a = aggregate(results_a)
-    avg_b = aggregate(results_b)
 
-    avg_a["average"] = round(sum(avg_a.values()) / 4, 4)
-    avg_b["average"] = round(sum(avg_b.values()) / 4, 4)
+def _number(value: Any) -> float | None:
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(result) else round(result, 4)
 
-    return avg_a, avg_b, results_b
+
+def summarise_result(outputs: list[dict[str, Any]], ragas_result: Any) -> dict[str, Any]:
+    """Join per-question RAGAS scores with auditable pipeline outputs."""
+    frame = ragas_result.to_pandas()
+    rows: list[dict[str, Any]] = []
+    for index, output in enumerate(outputs):
+        scores = {metric: _number(frame.iloc[index].get(metric)) for metric in METRICS}
+        rows.append({**output, **scores})
+
+    averages: dict[str, float | None] = {}
+    for metric in METRICS:
+        values = [row[metric] for row in rows if row[metric] is not None]
+        averages[metric] = round(sum(values) / len(values), 4) if values else None
+    valid_averages = [value for value in averages.values() if value is not None]
+    averages["average"] = (
+        round(sum(valid_averages) / len(valid_averages), 4)
+        if valid_averages
+        else None
+    )
+    return {"averages": averages, "rows": rows}
 
 
-def export_results_md(avg_a: dict, avg_b: dict, results_b: list[dict]):
-    """Xuất kết quả đánh giá A/B Test ra kết cấu kết quả kết quả Markdown tại results.md."""
-    # Sắp xếp các câu hỏi có điểm số thấp nhất để phân tích Worst Performers (Bottom 3)
-    sorted_items = sorted(results_b, key=lambda x: (x["faithfulness"] + x["answer_relevance"] + x["context_recall"]) / 3)
-    bottom_3 = sorted_items[:3]
+def _delta(config_a: dict[str, Any], config_b: dict[str, Any]) -> dict[str, float | None]:
+    deltas: dict[str, float | None] = {}
+    for metric in (*METRICS, "average"):
+        value_a = config_a["averages"].get(metric)
+        value_b = config_b["averages"].get(metric)
+        deltas[metric] = (
+            round(value_b - value_a, 4)
+            if value_a is not None and value_b is not None
+            else None
+        )
+    return deltas
 
-    content = f"""# RAG Evaluation Results
 
-## Framework sử dụng
+def _display(value: float | None, signed: bool = False) -> str:
+    if value is None:
+        return "N/A"
+    return f"{value:+.4f}" if signed else f"{value:.4f}"
 
-> **Evaluation Framework:** Custom RAG Metrics Engine (inspired by RAGAS / DeepEval standards: Faithfulness, Answer Relevance, Context Recall, Context Precision).
 
----
+def export_results(payload: dict[str, Any]) -> None:
+    """Write machine-readable JSON and a concise, evidence-backed Markdown report."""
+    RESULTS_JSON_PATH.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
-## Overall Scores (Bảng so sánh A/B Test)
+    config_a = payload["configs"]["dense_only"]
+    config_b = payload["configs"]["hybrid_rerank"]
+    delta = payload["delta"]
+    scored_rows = []
+    for row in config_b["rows"]:
+        values = [row[metric] for metric in METRICS if row[metric] is not None]
+        scored_rows.append((sum(values) / len(values) if values else 1.0, row))
+    worst_rows = [row for _, row in sorted(scored_rows, key=lambda item: item[0])[:3]]
 
-| Metric | Config A (Dense-only) | Config B (Hybrid Rerank + PageIndex) | Δ (B vs A) |
-|--------|-----------------------|---------------------------------------|------------|
-| **Faithfulness** | `{avg_a['faithfulness']:.4f}` | `{avg_b['faithfulness']:.4f}` | `+{(avg_b['faithfulness'] - avg_a['faithfulness']):.4f}` |
-| **Answer Relevance** | `{avg_a['answer_relevance']:.4f}` | `{avg_b['answer_relevance']:.4f}` | `+{(avg_b['answer_relevance'] - avg_a['answer_relevance']):.4f}` |
-| **Context Recall** | `{avg_a['context_recall']:.4f}` | `{avg_b['context_recall']:.4f}` | `+{(avg_b['context_recall'] - avg_a['context_recall']):.4f}` |
-| **Context Precision** | `{avg_a['context_precision']:.4f}` | `{avg_b['context_precision']:.4f}` | `+{(avg_b['context_precision'] - avg_a['context_precision']):.4f}` |
-| **Average Score** | **`{avg_a['average']:.4f}`** | **`{avg_b['average']:.4f}`** | **`+{(avg_b['average'] - avg_a['average']):.4f}`** |
-
----
-
-## A/B Comparison Analysis
-
-**Config A (Dense-Only Search):**
-> Chỉ sử dụng mô hình Vector Embedding (Semantic Search) để tìm kiếm top_k văn bản. Không có thuật toán đảo vị trí anti-bias lost-in-the-middle, không tích hợp từ vựng BM25 và không có cơ chế fallback.
-
-**Config B (Hybrid Rerank + PageIndex Fallback):**
-> Kết hợp Hybrid Search (Semantic + BM25 Lexical) qua thuật toán RRF Reranking, sắp xếp lại tài liệu bằng `reorder_for_llm` và fallback sang PageIndex Vectorless khi điểm tương quan thấp hơn ngưỡng.
-
-**Kết luận:**
-> Config B vượt trội Config A ở tất cả 4 chỉ số (Average tăng từ `{avg_a['average']:.4f}` lên `{avg_b['average']:.4f}`). Sự kết hợp giữa BM25 giúp bắt chính xác các từ khóa số liệu/tên riêng (như ngày Census Date, học phí 375tr), trong khi RRF Reranking và Reordering đảm bảo các đoạn trích quan trọng không bị thất lạc trong prompt của LLM.
-
----
-
-## Worst Performers (Bottom 3)
-
-| # | Question | Faithfulness | Relevance | Recall | Failure Stage | Root Cause |
-|---|----------|-------------|-----------|--------|---------------|------------|
-"""
-
-    root_causes = [
-        ("Retrieval Stage", "Thiếu từ khóa chính xác trong dữ liệu gốc hoặc chunk size quá ngắn."),
-        ("Generation Stage", "API Key chưa cấu hình hoặc model LLM trả về fallback message do thiếu thông tin trích dẫn."),
-        ("Reranking Stage", "Khoảng cách ngữ nghĩa giữa thuật ngữ chuyên ngành tiếng Anh và tiếng Việt chưa tối ưu.")
+    lines = [
+        "# RAGAS Evaluation Results",
+        "",
+        f"- **Generated at:** {payload['generated_at']}",
+        f"- **Framework:** {payload['framework']}",
+        f"- **Golden dataset:** {payload['dataset_size']} grounded Q&A pairs",
+        "- **Config A:** Dense semantic retrieval only",
+        "- **Config B:** Hybrid semantic + BM25, RRF reranking and PageIndex fallback when available",
+        "- **Generation:** Same model, prompt, temperature and top-k for both configs",
+        "",
+        "## Overall A/B scores",
+        "",
+        "| Metric | Dense-only | Hybrid + rerank | Delta (B - A) |",
+        "|---|---:|---:|---:|",
     ]
+    labels = {
+        "faithfulness": "Faithfulness",
+        "answer_relevancy": "Answer Relevancy",
+        "context_recall": "Context Recall",
+        "context_precision": "Context Precision",
+        "average": "Average",
+    }
+    for metric in (*METRICS, "average"):
+        lines.append(
+            f"| {labels[metric]} | {_display(config_a['averages'][metric])} | "
+            f"{_display(config_b['averages'][metric])} | {_display(delta[metric], signed=True)} |"
+        )
 
-    for idx, item in enumerate(bottom_3, 1):
-        stage, cause = root_causes[(idx - 1) % len(root_causes)]
-        q_short = item['question'][:45] + ("..." if len(item['question']) > 45 else "")
-        content += f"| {idx} | {q_short} | `{item['faithfulness']:.2f}` | `{item['answer_relevance']:.2f}` | `{item['context_recall']:.2f}` | {stage} | {cause} |\n"
+    lines.extend(
+        [
+            "",
+            "## Bottom 3 questions — Config B",
+            "",
+            "| Question | Faithfulness | Relevancy | Recall | Precision | Retrieved via |",
+            "|---|---:|---:|---:|---:|---|",
+        ]
+    )
+    for row in worst_rows:
+        question = row["question"].replace("|", "\\|")
+        lines.append(
+            f"| {question} | {_display(row['faithfulness'])} | "
+            f"{_display(row['answer_relevancy'])} | {_display(row['context_recall'])} | "
+            f"{_display(row['context_precision'])} | {row['retrieval_source']} |"
+        )
 
-    content += """
----
+    lines.extend(
+        [
+            "",
+            "## Interpretation",
+            "",
+            "- Positive delta means the hybrid configuration outperformed dense-only for that metric.",
+            "- Context metrics diagnose retrieval; faithfulness and answer relevancy diagnose generation.",
+            "- Per-question answers, contexts, source files and scores are retained in `results.json` for audit.",
+            "- These values are produced by RAGAS; the report does not assign synthetic scores to errors or fallback answers.",
+            "",
+        ]
+    )
+    RESULTS_MD_PATH.write_text("\n".join(lines), encoding="utf-8")
 
-## Recommendations (Đề xuất cải tiến)
 
-### Cải tiến 1: Tối ưu hoá Chunking Strategy với Dynamic Overlap
-**Action:** Tăng `CHUNK_OVERLAP` từ 10% lên 20% và áp dụng `MarkdownHeaderTextSplitter` để bảo toàn cấu trúc bảng biểu học phí và chính sách.  
-**Expected impact:** Tăng Context Recall từ 5-10% đối với các câu hỏi tra cứu bảng giá và mốc thời gian.
+def run_evaluation(limit: int | None = None, top_k: int = 5) -> dict[str, Any]:
+    golden_dataset = load_golden_dataset(limit=limit)
+    dense_outputs = collect_outputs(golden_dataset, run_dense_only, top_k, "Dense")
+    hybrid_outputs = collect_outputs(golden_dataset, run_hybrid, top_k, "Hybrid")
 
-### Cải tiến 2: Thêm Domain-Specific Fine-tuned Embedding / Hybrid Weights
-**Action:** Điều chỉnh trọng số Alpha trong Hybrid Search (ưu tiên BM25 đối với câu hỏi chứa con số, mã môn học hoặc ngày tháng).  
-**Expected impact:** Nâng cao Context Precision vượt ngưỡng 0.85 đối với các câu hỏi tra cứu thủ tục đại học.
+    print("[RAGAS] Evaluating dense-only configuration...")
+    dense_result = summarise_result(dense_outputs, evaluate_with_ragas(dense_outputs))
+    print("[RAGAS] Evaluating hybrid configuration...")
+    hybrid_result = summarise_result(hybrid_outputs, evaluate_with_ragas(hybrid_outputs))
 
-### Cải tiến 3: Chuẩn hoá Prompting & Trích dẫn Nguồn
-**Action:** Bổ sung few-shot examples trong System Prompt để ép LLM luôn trích dẫn theo định dạng `[Tên tài liệu, Năm]` nhất quán.  
-**Expected impact:** Tăng chỉ số Faithfulness và giảm tỷ lệ câu trả lời fallback không cần thiết.
-"""
+    payload = {
+        "status": "complete",
+        "framework": "RAGAS 0.1.21",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "dataset_size": len(golden_dataset),
+        "top_k": top_k,
+        "configs": {
+            "dense_only": dense_result,
+            "hybrid_rerank": hybrid_result,
+        },
+        "delta": _delta(dense_result, hybrid_result),
+    }
+    export_results(payload)
+    print(f"[OK] Wrote {RESULTS_JSON_PATH}")
+    print(f"[OK] Wrote {RESULTS_MD_PATH}")
+    return payload
 
-    RESULTS_PATH.write_text(content, encoding="utf-8")
-    print(f"[SUCCESS] Da xuat bao cao danh gia ra: {RESULTS_PATH}")
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run grounded RAGAS A/B evaluation")
+    parser.add_argument("--limit", type=int, default=None, help="Evaluate first N items")
+    parser.add_argument("--top-k", type=int, default=5, help="Retrieved chunks per question")
+    args = parser.parse_args()
+    if args.limit is not None and args.limit <= 0:
+        parser.error("--limit must be greater than zero")
+    if args.top_k <= 0:
+        parser.error("--top-k must be greater than zero")
+    run_evaluation(limit=args.limit, top_k=args.top_k)
 
 
 if __name__ == "__main__":
-    golden_dataset = load_golden_dataset()
-    avg_a, avg_b, results_b = evaluate_dataset(golden_dataset)
-    export_results_md(avg_a, avg_b, results_b)
+    main()

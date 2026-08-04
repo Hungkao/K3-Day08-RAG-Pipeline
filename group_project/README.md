@@ -1,105 +1,120 @@
-# Bài Tập Nhóm — University Services RAG Chatbot
+# Bài tập nhóm — University Services RAG Chatbot
 
-## Mục Tiêu
+## 1. Tổng quan
 
-Sau khi hoàn thành bài cá nhân, nhóm ngồi lại để xây dựng **1 trong 2 sản phẩm**:
+Dự án xây dựng hệ thống RAG tra cứu dịch vụ và chính sách đại học, gồm hai sản phẩm tích hợp:
 
----
+1. Chatbot Streamlit trả lời bằng tiếng Việt, hiển thị tài liệu nguồn và điểm retrieval.
+2. Pipeline RAGAS đánh giá A/B giữa Dense-only và Hybrid Search + RRF reranking.
 
-## Yêu cầu 1: Sản phẩm nhóm RAG Chatbot
+## 2. Thành viên và phân công
 
-Xây dựng chatbot trả lời câu hỏi về dịch vụ và chính sách đại học liên quan.
+| Thành viên | MSSV | Phụ trách | Nhánh Git | Trạng thái |
+|---|---|---|---|---|
+| Nguyễn Phúc Hưng | 2A202601115 | Task 1–3: thu thập dữ liệu, crawl và chuẩn hóa Markdown | `feature/task123-hung-data` | Hoàn thành |
+| Nguyễn Hữu Khánh Tùng | 2A202601781 | Task 4–6: chunking, ChromaDB, semantic search và BM25 | `feature/task456-tung-indexing-search` | Hoàn thành |
+| Nguyễn Văn Phong | 2A202601087 | Task 7–9: RRF reranking, PageIndex fallback và retrieval pipeline | `feature/task789-phong-rerank-pipeline` | Hoàn thành |
+| Nguyễn Tuấn Vũ | 2A202601845 | Task 10, Streamlit UI, RAGAS evaluation và tích hợp | `feature/task10-ui-eval-vu` | Hoàn thành |
 
-**Yêu cầu:**
-- Giao diện chat (Streamlit / Gradio / Chainlit)
-- Trả lời có citation (dựa trên Task 10)
-- Hỗ trợ follow-up questions (conversation memory)
-- Hiển thị source documents đã dùng
+## 3. Kiến trúc hệ thống
 
-**Stack gợi ý:**
-```
-Chainlit/Streamlit → Retrieval (Task 9) → Generation (Task 10) → Display
-```
+```mermaid
+flowchart LR
+    A["PDF / JSON nguồn"] --> B["Markdown chuẩn hóa"]
+    B --> C["Chunking"]
+    C --> D["BGE-M3 embeddings"]
+    D --> E["ChromaDB"]
 
----
+    Q["Câu hỏi người dùng"] --> S["Semantic Search"]
+    Q --> L["BM25 Lexical Search"]
+    E --> S
+    B --> L
+    S --> R["RRF Fusion / Reranking"]
+    L --> R
+    R --> T{"Cosine đạt ngưỡng?"}
+    T -- "Không" --> P["PageIndex Fallback"]
+    T -- "Có" --> G["Context Reordering"]
+    P --> G
+    G --> M["GPT-4o-mini + Citation Prompt"]
+    M --> UI["Streamlit Chatbot"]
 
-## Yêu cầu 2: RAG Evaluation Pipeline
-
-Sử dụng **1 trong 3 framework** sau để evaluate pipeline RAG của nhóm:
-
-### Framework lựa chọn
-
-| Framework | Cài đặt | Đặc điểm |
-|-----------|---------|-----------|
-| [DeepEval](https://github.com/confident-ai/deepeval) | `pip install deepeval` | Nhiều metric built-in, dễ integrate với pytest |
-| [RAGAS](https://github.com/explodinggradients/ragas) | `pip install ragas` | Chuẩn industry cho RAG eval, 3 trục chính |
-| [TruLens](https://github.com/truera/trulens) | `pip install trulens` | Dashboard UI, feedback functions mạnh |
-
-### Yêu cầu Evaluation
-
-1. **Tạo Golden Dataset** — tối thiểu 15 cặp Q&A (question, expected_answer, expected_context)
-2. **Chạy evaluation** trên toàn bộ golden dataset với các metrics sau:
-   - **Faithfulness** — câu trả lời có bám đúng context không?
-   - **Answer Relevance** — câu trả lời có đúng câu hỏi không?
-   - **Context Recall** — retriever có lấy đủ evidence không?
-   - **Context Precision** — trong context lấy về, bao nhiêu % thực sự hữu ích?
-3. **So sánh A/B** — chạy eval trên ít nhất 2 config khác nhau (ví dụ: có reranking vs không reranking, hoặc hybrid vs dense-only)
-4. **Báo cáo** — bảng điểm + phân tích worst performers + đề xuất cải tiến
-
-Xem code mẫu (DeepEval/RAGAS/TruLens) chi tiết trong `README.md` gốc mục "Yêu cầu 2".
-
-### Deliverable Evaluation
-
-- [x] File `group_project/evaluation/golden_dataset.json` — 15+ cặp Q&A
-- [x] File `group_project/evaluation/eval_pipeline.py` — script chạy evaluation
-- [x] File `group_project/evaluation/results.md` — bảng điểm + phân tích
-- [x] So sánh A/B ít nhất 2 configs
-
----
-
-## Yêu Cầu Chung
-
-1. **Tích hợp pipeline** từ bài cá nhân của các thành viên
-2. **Demo hoạt động được** trong buổi trình bày (chạy local hoặc deploy)
-3. **Evaluation pipeline** chạy được và có báo cáo kết quả
-4. **Code push lên repository** chung của nhóm
-5. **README** mô tả kiến trúc và phân công (điền bên dưới)
-
----
-
-## Kiến Trúc Hệ Thống
-
-```
-[Vẽ diagram kiến trúc ở đây]
+    EVAL["15 Golden Q&A"] --> AB["Dense-only vs Hybrid"]
+    AB --> RG["RAGAS: Faithfulness, Relevancy, Recall, Precision"]
+    RG --> DASH["results.json / results.md / Dashboard"]
 ```
 
-## Phân Công Công Việc
+## 4. Luồng hoạt động
 
-> Xem chi tiết bản thiết kế kiến trúc và hợp đồng dữ liệu tại: [PROJECT_ARCHITECTURE.md](../PROJECT_ARCHITECTURE.md)
+1. Dữ liệu trong `data/landing/` được chuyển thành Markdown trong `data/standardized/`.
+2. Markdown được chia chunk, embed bằng `BAAI/bge-m3` và lưu vào ChromaDB.
+3. Mỗi câu hỏi được tìm đồng thời bằng semantic search và BM25.
+4. RRF hợp nhất thứ hạng; PageIndex được dùng làm fallback khi cosine thấp.
+5. Các chunk được sắp xếp lại để giảm “lost in the middle”, sau đó gửi tới LLM.
+6. Streamlit hiển thị câu trả lời, nguồn trích dẫn và lịch sử hội thoại.
 
-| Thành viên | MSSV | Nhiệm vụ (Task Owner) | Nhánh Git (Branch) | Trạng thái |
-|-----------|------|------------------------|---------------------|------------|
-| Nguyễn Phúc Hưng | [MSSV] | Task 1, 2, 3 (Data Collection, Crawling, MarkItDown) | `feature/task123-hung-data` | In Progress |
-| Tùng | [MSSV] | Task 4, 5, 6 (Chunking, ChromaDB, Semantic Search & BM25) | `feature/task456-tung-indexing-search` | In Progress |
-| Phong | [MSSV] | Task 7, 8, 9 (RRF Reranking, PageIndex Fallback & Pipeline) | `feature/task789-phong-rerank-pipeline` | In Progress |
-| Nguyễn Tuấn Vũ (Lead) | [MSSV] | Task 10, Web UI & RAG Evaluation (Generation, Streamlit, RAGAS/DeepEval) | `feature/task10-ui-eval-vu` | Completed |
+## 5. Golden dataset và RAGAS evaluation
 
----
+Golden dataset tại `evaluation/golden_dataset.json` gồm 15 câu hỏi có đáp án và vị trí bằng chứng tương ứng trong corpus hiện tại.
 
-## Hướng Dẫn Chạy
+Evaluation sử dụng **RAGAS 0.1.21**, không dùng điểm giả lập. Hai cấu hình được so sánh với cùng model sinh, prompt, `temperature=0` và `top_k`:
 
-```bash
-# Cài đặt dependencies
+- **Config A — Dense-only:** chỉ semantic retrieval.
+- **Config B — Hybrid:** semantic + BM25, RRF reranking và PageIndex fallback khi khả dụng.
+
+Bốn metric:
+
+- Faithfulness
+- Answer Relevancy
+- Context Recall
+- Context Precision
+
+Kết quả được xuất đồng thời:
+
+- `evaluation/results.json`: dữ liệu máy đọc, gồm từng câu trả lời, contexts, sources và metric.
+- `evaluation/results.md`: bảng A/B và ba câu có điểm thấp nhất.
+
+Chạy đầy đủ:
+
+```powershell
+python -m group_project.evaluation.eval_pipeline
+```
+
+Chạy thử ba câu trước khi chạy toàn bộ:
+
+```powershell
+python -m group_project.evaluation.eval_pipeline --limit 3
+```
+
+## 6. Cài đặt và chạy
+
+```powershell
 pip install -r requirements.txt
-
-# Chạy app
-streamlit run app.py
-# hoặc
-chainlit run app.py
+Copy-Item .env.example .env
 ```
 
----
+Điền tối thiểu `OPENAI_API_KEY` vào `.env`. Nếu dùng PageIndex, điền thêm `PAGEINDEX_API_KEY` và upload tài liệu trước khi demo fallback.
 
-## Lưu ý
+Khởi động chatbot:
 
-Hãy giữ lại repo này nếu như bạn học track 3 giai đoạn 2, chúng ta sẽ phát triển tiếp dự án lên knowledge graph để khắc phục các câu hỏi hóc búa khi có các câu hỏi khó.
+```powershell
+streamlit run app.py
+```
+
+## 7. Sản phẩm bàn giao
+
+- [x] Mã nguồn Task 1–10 trong `src/`
+- [x] Dữ liệu landing và standardized
+- [x] Streamlit chatbot kết nối retrieval và generation
+- [x] Golden dataset gồm 15 cặp Q&A có ground truth
+- [x] RAGAS evaluation với bốn metrics
+- [x] So sánh A/B giữa hai cấu hình
+- [x] Script sinh báo cáo Markdown và dữ liệu JSON chi tiết
+- [ ] Chạy RAGAS đầy đủ để tạo điểm số chính thức trước buổi demo
+- [x] README kiến trúc, phân công và hướng dẫn chạy
+
+## 8. Lưu ý bảo mật và vận hành
+
+- Không commit `.env` hoặc API key.
+- `chroma_db/` là dữ liệu runtime; cần index trước buổi demo để tránh chờ tải model.
+- Khi thay đổi corpus, phải tạo lại ChromaDB để tránh trộn dữ liệu cũ và mới.
+- Dashboard chỉ hiển thị “RAGAS complete” khi đọc được `evaluation/results.json` hợp lệ.
