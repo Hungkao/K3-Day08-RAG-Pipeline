@@ -27,6 +27,8 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 load_dotenv(PROJECT_ROOT / ".env")
 
 EVALUATION_DIR = Path(__file__).parent
@@ -73,6 +75,7 @@ def _generation_client():
 
     openai_key = os.getenv("OPENAI_API_KEY")
     openrouter_key = os.getenv("OPENROUTER_API_KEY")
+    gemini_key = os.getenv("GEMINI_API_KEY")
     if _usable_secret(openai_key):
         return OpenAI(api_key=openai_key), "gpt-4o-mini"
     if _usable_secret(openrouter_key):
@@ -80,7 +83,12 @@ def _generation_client():
             OpenAI(api_key=openrouter_key, base_url="https://openrouter.ai/api/v1"),
             "openai/gpt-4o-mini",
         )
-    raise RuntimeError("Configure OPENAI_API_KEY or OPENROUTER_API_KEY in .env")
+    if _usable_secret(gemini_key):
+        return (
+            OpenAI(api_key=gemini_key, base_url="https://generativelanguage.googleapis.com/v1beta/openai/"),
+            "gemini-1.5-flash",
+        )
+    raise RuntimeError("Configure OPENAI_API_KEY, OPENROUTER_API_KEY or GEMINI_API_KEY in .env")
 
 
 def _generate_answer(question: str, chunks: list[dict[str, Any]]) -> str:

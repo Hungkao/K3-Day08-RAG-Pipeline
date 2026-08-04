@@ -37,8 +37,9 @@ TOP_P = 0.9
 # Chọn 0.3 vì: RAG cần factual, ít sáng tạo
 TEMPERATURE = 0.3
 
-# TODO: Chọn LLM model (OpenRouter model ID)
-LLM_MODEL = "openai/gpt-4o-mini"  # hoặc model ":free" nếu chưa có credit
+# Default model IDs for each provider.
+DEFAULT_OPENROUTER_MODEL = "openai/gpt-4o-mini"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 
 
 # =============================================================================
@@ -112,6 +113,34 @@ def format_context(chunks: list[dict]) -> str:
     return "\n---\n".join(context_parts)
 
 
+def _build_llm_client() -> tuple[object, str, str]:
+    """Create the LLM client and pick a model that matches the provider."""
+    from openai import OpenAI
+
+    api_key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("Missing API key: set OPENROUTER_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.")
+
+    model_override = os.getenv("LLM_MODEL")
+    uses_openrouter = bool(os.getenv("OPENROUTER_API_KEY") or (os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_API_KEY").startswith("sk-or-")))
+    uses_gemini = bool(os.getenv("GEMINI_API_KEY") and not os.getenv("OPENAI_API_KEY") and not os.getenv("OPENROUTER_API_KEY"))
+
+    if uses_openrouter:
+        client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
+        model = model_override or os.getenv("OPENROUTER_MODEL") or DEFAULT_OPENROUTER_MODEL
+        provider = "openrouter"
+    elif uses_gemini:
+        client = OpenAI(api_key=api_key, base_url="https://generativelanguage.googleapis.com/v1beta/openai/")
+        model = model_override or "gemini-1.5-flash"
+        provider = "gemini"
+    else:
+        client = OpenAI(api_key=api_key)
+        model = model_override or os.getenv("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL
+        provider = "openai"
+
+    return client, model, provider
+
+
 # =============================================================================
 # GENERATION
 # =============================================================================
@@ -166,23 +195,17 @@ def generate_with_citation(
         user_message = f"Context:\n{context}\n\n---\n\nQuestion: {query}"
 
         # Step 5: Call LLM
-        from openai import OpenAI
-
-        api_key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
-        if not api_key:
+        try:
+            client, model, provider = _build_llm_client()
+        except RuntimeError as exc:
             return {
-                "answer": "Tôi không thể xác minh thông tin này từ nguồn hiện có (Hệ thống chưa kết nối API Key).",
+                "answer": f"Tôi không thể xác minh thông tin này từ nguồn hiện có ({exc}).",
                 "sources": chunks if 'chunks' in locals() and isinstance(chunks, list) else [],
                 "retrieval_source": chunks[0].get("source", "hybrid") if ('chunks' in locals() and isinstance(chunks, list) and chunks) else "none"
             }
 
-        if os.getenv("OPENROUTER_API_KEY") or (api_key and api_key.startswith("sk-or-")):
-            client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
-        else:
-            client = OpenAI(api_key=api_key)
-
         response = client.chat.completions.create(
-            model=LLM_MODEL,
+            model=model,
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_message}

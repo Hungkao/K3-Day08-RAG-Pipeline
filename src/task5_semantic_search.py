@@ -39,7 +39,6 @@ def semantic_search(query: str, top_k: int = 10) -> list[dict]:
         if count == 0:
             return []
 
-
     model = get_embedding_model()
     query_vector = model.encode(query).tolist()
 
