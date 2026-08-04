@@ -40,7 +40,28 @@ from .task8_pageindex_vectorless import pageindex_search
 # giá trị mẫu, mỗi corpus/embedding model sẽ cho khoảng điểm khác nhau.
 SCORE_THRESHOLD = 0.3   # Nếu best score (cosine gốc) < threshold → fallback PageIndex
 DEFAULT_TOP_K = 5
-RERANK_METHOD = "rrf"  # "cross_encoder" | "mmr" | "rrf"
+RERANK_METHOD = "rrf"
+
+
+def _run_search_safely(search_fn, query: str, top_k: int, name: str) -> list[dict]:
+    """Run an optional upstream retriever without failing the whole pipeline."""
+    try:
+        results = search_fn(query, top_k=top_k)
+        return results if isinstance(results, list) else []
+    except Exception as exc:
+        # Tasks 5, 6 and 8 can be unavailable during incremental development.
+        print(f"{name} unavailable: {exc}")
+        return []
+
+
+def _best_dense_score(dense_results: list[dict]) -> float | None:
+    """Return the original cosine score of the best dense result, if valid."""
+    if not dense_results:
+        return None
+    try:
+        return float(dense_results[0]["score"])
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def retrieve(
@@ -77,33 +98,54 @@ def retrieve(
             'source': str  # 'hybrid' hoặc 'pageindex'
         }
     """
-    # TODO: Implement full retrieval pipeline
-    #
-    # Step 1: Song song chạy semantic + lexical
-    # dense_results = semantic_search(query, top_k=top_k * 2)
-    # sparse_results = lexical_search(query, top_k=top_k * 2)
-    #
-    # Step 2: Merge bằng RRF
-    # merged = rerank_rrf([dense_results, sparse_results], top_k=top_k * 2)
-    # for item in merged:
-    #     item["source"] = "hybrid"
-    #
-    # Step 3: Rerank
-    # if use_reranking and merged:
-    #     final_results = rerank(query, merged, top_k=top_k, method=RERANK_METHOD)
-    # else:
-    #     final_results = merged[:top_k]
-    #
-    # Step 4: Check threshold DÙNG ĐIỂM COSINE GỐC (dense_results), KHÔNG PHẢI RRF
-    # best_score = dense_results[0]["score"] if dense_results else 0.0
-    # if best_score < score_threshold:
-    #     print(f"  ⚠ Semantic best score ({best_score:.3f}) < threshold ({score_threshold})")
-    #     fallback = pageindex_search(query, top_k=top_k)
-    #     if fallback:
-    #         return fallback
-    #
-    # return final_results[:top_k]
-    raise NotImplementedError("Implement retrieve")
+    if not isinstance(query, str) or not query.strip() or top_k <= 0:
+        return []
+    if score_threshold < 0:
+        raise ValueError("score_threshold must be non-negative")
+
+    # Keep a larger candidate pool for the second-stage reranker. RRF is only
+    # used to fuse rankings; its score is not a semantic relevance score.
+    candidate_pool_size = max(top_k * 2, top_k)
+    dense_results = _run_search_safely(
+        semantic_search, query, candidate_pool_size, "Semantic search"
+    )
+    sparse_results = _run_search_safely(
+        lexical_search, query, candidate_pool_size, "Lexical search"
+    )
+
+    merged = rerank_rrf([dense_results, sparse_results], top_k=candidate_pool_size)
+    hybrid_results = [{**item, "source": "hybrid"} for item in merged]
+
+    final_results = hybrid_results[:top_k]
+    if use_reranking and hybrid_results:
+        try:
+            final_results = rerank(
+                query,
+                hybrid_results,
+                top_k=top_k,
+                method=RERANK_METHOD,
+            )
+            final_results = [{**item, "source": "hybrid"} for item in final_results]
+        except Exception as exc:
+            # Missing local model weights should not make ordinary retrieval fail.
+            print(f"Reranking unavailable; using RRF results: {exc}")
+
+    # Deliberately use raw dense cosine similarity, never the RRF fused score.
+    # With no usable dense result there is not enough local evidence either.
+    best_score = _best_dense_score(dense_results)
+    if best_score is None or best_score < score_threshold:
+        score_label = "no dense result" if best_score is None else f"{best_score:.3f}"
+        print(
+            f"Semantic best score ({score_label}) is below threshold "
+            f"({score_threshold:.3f}); trying PageIndex fallback."
+        )
+        fallback_results = _run_search_safely(
+            pageindex_search, query, top_k, "PageIndex fallback"
+        )
+        if fallback_results:
+            return [{**item, "source": "pageindex"} for item in fallback_results[:top_k]]
+
+    return final_results[:top_k]
 
 
 if __name__ == "__main__":
