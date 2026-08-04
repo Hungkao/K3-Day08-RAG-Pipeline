@@ -73,16 +73,16 @@ Xem code mẫu (DeepEval/RAGAS/TruLens) chi tiết trong `README.md` gốc mục
 [Vẽ diagram kiến trúc ở đây]
 ```
 
----
-
 ## Phân Công Công Việc
 
-| Thành viên | MSSV | Nhiệm vụ | Trạng thái |
-|-----------|------|----------|------------|
-| | | | |
-| | | | |
-| | | | |
-| | | | |
+> Xem chi tiết bản thiết kế kiến trúc và hợp đồng dữ liệu tại: [PROJECT_ARCHITECTURE.md](../PROJECT_ARCHITECTURE.md)
+
+| Thành viên | MSSV | Nhiệm vụ (Task Owner) | Nhánh Git (Branch) | Trạng thái |
+|-----------|------|------------------------|---------------------|------------|
+| Nguyễn Phúc Hưng | [MSSV] | Task 1, 2, 3 (Data Collection, Crawling, MarkItDown) | `feature/task123-hung-data` | In Progress |
+| Tùng | [MSSV] | Task 4, 5, 6 (Chunking, ChromaDB, Semantic Search & BM25) | `feature/task456-tung-indexing-search` | In Progress |
+| Phong | [MSSV] | Task 7, 8, 9 (RRF Reranking, PageIndex Fallback & Pipeline) | `feature/task789-phong-rerank-pipeline` | In Progress |
+| Nguyễn Tuấn Vũ (Lead) | [MSSV] | Task 10, Web UI & RAG Evaluation (Generation, Streamlit, RAGAS/DeepEval) | `feature/task10-ui-eval-vu` | In Progress |
 
 ---
 
