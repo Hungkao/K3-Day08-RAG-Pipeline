@@ -243,7 +243,10 @@ def rerank(
         raise NotImplementedError("Call rerank_mmr with query_embedding")
     elif method == "rrf":
         if ranked_lists is None:
-            raise ValueError("ranked_lists is required when method='rrf'")
+            if candidates:
+                ranked_lists = [candidates]
+            else:
+                return []
         return rerank_rrf(ranked_lists, top_k=top_k, k=rrf_k)
     elif method in {"rrf_cross_encoder", "cross_encoder_rrf", "hybrid"}:
         if ranked_lists is None:
