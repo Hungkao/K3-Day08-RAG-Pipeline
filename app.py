@@ -1,5 +1,5 @@
 """
-RAG Chatbot — University Services (Ultra-Premium Expert UI/UX Edition)
+RAG Chatbot — University Services (Ultra-Premium Expert Glassmorphic Edition)
 Streamlit app kết nối RAG Retrieval (Task 9), Generation (Task 10) và Dashboard RAGAS Evaluation Benchmark.
 
 Chạy:
@@ -31,7 +31,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Custom CSS nâng cao đồng bộ màu Indigo & hiệu ứng Glassmorphism theo tư vấn UI/UX Expert
+# Custom CSS nâng cao đồng bộ màu Indigo, Glassmorphic Depth, Chat Input Gradient & Avatar styling
 st.markdown(
     """
     <style>
@@ -57,16 +57,16 @@ st.markdown(
         color: #818cf8 !important;
     }
 
-    /* Hero Banner Header */
+    /* Hero Banner Header — Real Glassmorphism */
     .hero-container {
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.20) 0%, rgba(139, 92, 246, 0.20) 100%);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(99, 102, 241, 0.3);
-        border-radius: 18px;
-        padding: 24px 32px;
-        margin-bottom: 20px;
-        box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.3);
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 20px;
+        padding: 26px 36px;
+        margin-bottom: 22px;
+        box-shadow: 0 12px 36px 0 rgba(0, 0, 0, 0.35);
     }
 
     .hero-badge {
@@ -75,16 +75,16 @@ st.markdown(
         color: white;
         font-weight: 700;
         font-size: 0.75rem;
-        padding: 4px 14px;
+        padding: 4px 16px;
         border-radius: 20px;
         text-transform: uppercase;
         letter-spacing: 1px;
-        margin-bottom: 10px;
-        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        margin-bottom: 12px;
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
     }
 
     .hero-title {
-        font-size: 2.3rem;
+        font-size: 2.4rem;
         font-weight: 800;
         color: #ffffff;
         margin: 0;
@@ -97,19 +97,21 @@ st.markdown(
         margin-top: 8px;
     }
 
-    /* Status Bar Cards */
+    /* Status Bar Cards — Enhanced Glassmorphism */
     .status-card {
-        background: rgba(30, 41, 59, 0.65);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(30, 41, 59, 0.55);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 14px;
-        padding: 12px 16px;
+        padding: 14px 18px;
         text-align: center;
-        transition: transform 0.2s ease;
+        transition: all 0.3s ease;
     }
     .status-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(99, 102, 241, 0.4);
+        transform: translateY(-3px);
+        border-color: rgba(99, 102, 241, 0.5);
+        box-shadow: 0 8px 24px rgba(99, 102, 241, 0.25);
     }
     .status-card .val {
         font-size: 1.1rem;
@@ -123,30 +125,31 @@ st.markdown(
         letter-spacing: 0.5px;
     }
 
-    /* Welcome Empty State */
+    /* Welcome Empty State Card */
     .empty-state-card {
         background: rgba(30, 41, 59, 0.4);
-        backdrop-filter: blur(12px);
-        border: 1px dashed rgba(99, 102, 241, 0.3);
-        border-radius: 16px;
-        padding: 36px;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px dashed rgba(99, 102, 241, 0.35);
+        border-radius: 18px;
+        padding: 40px;
         text-align: center;
         margin: 20px 0;
     }
     .empty-state-icon {
-        font-size: 3.5rem;
+        font-size: 3.8rem;
         margin-bottom: 12px;
     }
     .empty-state-title {
-        font-size: 1.4rem;
+        font-size: 1.45rem;
         font-weight: 700;
         color: #f8fafc;
     }
     .empty-state-text {
         color: #94a3b8;
-        font-size: 0.95rem;
-        max-width: 600px;
-        margin: 8px auto 20px auto;
+        font-size: 0.98rem;
+        max-width: 620px;
+        margin: 10px auto 22px auto;
     }
 
     /* Sidebar Styling */
@@ -157,9 +160,10 @@ st.markdown(
 
     /* Source Card Styling */
     .source-card {
-        background: rgba(30, 41, 59, 0.75);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(30, 41, 59, 0.70);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 12px;
         padding: 14px 18px;
         margin-bottom: 12px;
@@ -167,9 +171,9 @@ st.markdown(
     }
 
     .source-card:hover {
-        border-color: rgba(99, 102, 241, 0.5);
+        border-color: rgba(99, 102, 241, 0.55);
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
 
     .badge-score {
@@ -228,25 +232,48 @@ st.markdown(
         border-radius: 4px;
     }
 
-    /* Action Buttons Hover Effects */
+    /* Action Buttons Hover & Glow Effects */
     div.stButton > button {
-        background: rgba(30, 41, 59, 0.8);
+        background: rgba(30, 41, 59, 0.75);
+        backdrop-filter: blur(10px);
         color: #e2e8f0;
         border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 10px;
+        border-radius: 12px;
         text-align: left;
-        transition: all 0.25s ease;
+        transition: all 0.25s ease-in-out;
+        padding: 10px 14px;
     }
 
     div.stButton > button:hover {
         background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
         color: #ffffff;
-        border-color: transparent;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+        border-color: rgba(139, 92, 246, 0.6);
+        transform: translateY(-3px);
+        box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45);
     }
 
-    /* Expander Styling */
+    /* Chat Input Border Glow */
+    div[data-testid="stChatInput"] {
+        border-radius: 16px;
+        border: 1px solid rgba(99, 102, 241, 0.4) !important;
+        box-shadow: 0 4px 20px rgba(99, 102, 241, 0.2);
+        transition: all 0.3s ease;
+    }
+    div[data-testid="stChatInput"]:focus-within {
+        border-color: #8b5cf6 !important;
+        box-shadow: 0 6px 24px rgba(139, 92, 246, 0.45) !important;
+    }
+
+    /* Recommendation Box */
+    .rec-box {
+        background: rgba(30, 41, 59, 0.6);
+        border-left: 4px solid #6366f1;
+        padding: 16px;
+        border-radius: 0 12px 12px 0;
+        margin-bottom: 16px;
+    }
+
+    /* Expander Header */
     .streamlit-expanderHeader {
         background: rgba(30, 41, 59, 0.5) !important;
         border-radius: 8px !important;
@@ -402,9 +429,10 @@ with tab_chat:
             unsafe_allow_html=True,
         )
 
-    # Display Chat History
+    # Display Chat History với Custom Avatars (🤖 cho Assistant, 🎓 cho User)
     for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
+        avatar_icon = "🎓" if msg["role"] == "user" else "🤖"
+        with st.chat_message(msg["role"], avatar=avatar_icon):
             st.markdown(msg["content"])
             if msg["role"] == "assistant" and "sources" in msg and msg["sources"]:
                 source_engine = msg.get("retrieval_source", "hybrid")
@@ -446,13 +474,13 @@ with tab_chat:
     if query:
         st.session_state.pending_query = None
 
-        # User message bubble
+        # User message bubble với avatar Sinh viên 🎓
         st.session_state.messages.append({"role": "user", "content": query})
-        with st.chat_message("user"):
+        with st.chat_message("user", avatar="🎓"):
             st.markdown(query)
 
-        # Assistant message generation
-        with st.chat_message("assistant"):
+        # Assistant message generation với avatar AI 🤖
+        with st.chat_message("assistant", avatar="🤖"):
             with st.spinner("🧠 AI đang tổng hợp chính sách từ hàng ngàn tài liệu..."):
                 try:
                     from src.task10_generation import generate_with_citation
