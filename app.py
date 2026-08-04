@@ -382,12 +382,13 @@ with st.sidebar:
     st.caption("Chọn nhanh câu hỏi mẫu theo chủ đề:")
 
     categories = [
-        ("💰 Học phí & Thanh toán", "Học phí tại RMIT Vietnam là bao nhiêu?"),
-        ("🎓 Học bổng & Tài trợ", "Điều kiện xin học bổng Academic Achievement?"),
-        ("🏠 Ký túc xá & Chỗ ở", "Dịch vụ hỗ trợ chỗ ở cho sinh viên như thế nào?"),
-        ("📚 Thư viện & Phòng học", "Làm sao để đặt phòng học nhóm ở thư viện?"),
-        ("📝 Đăng ký học phần", "Cách đăng ký học phần qua myRMIT như thế nào?"),
+        ("🌐 Trao đổi Sinh viên", "Điều kiện GPA và IELTS để tham gia Global Student Exchange Program là gì?"),
+        ("📚 Thư viện Mở 24/7", "Quy định ra vào và các dịch vụ tại Thư viện trong thời gian mở 24/7?"),
+        ("💼 Ngày hội Việc làm 2025", "Hội chợ việc làm Career Fair 2025 diễn ra khi nào và gồm những hoạt động gì?"),
+        ("🏥 Y tế & Tư vấn Tâm lý", "Trung tâm Chăm sóc Sức khỏe Sinh viên ở đâu và cung cấp các dịch vụ gì?"),
+        ("🎉 Tuần lễ Định hướng", "Các hoạt động chính trong Tuần lễ Định hướng Orientation Week gồm những gì?"),
     ]
+
 
     for label, query_text in categories:
         if st.button(label, use_container_width=True, key=f"cat_{label}"):
