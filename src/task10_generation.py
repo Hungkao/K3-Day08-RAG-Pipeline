@@ -116,7 +116,13 @@ def format_context(chunks: list[dict]) -> str:
 # GENERATION
 # =============================================================================
 
-def generate_with_citation(query: str, top_k: int = TOP_K) -> dict:
+def generate_with_citation(
+    query: str,
+    top_k: int = TOP_K,
+    temperature: float = TEMPERATURE,
+    score_threshold: float = None,
+    use_reranking: bool = True,
+) -> dict:
     """
     End-to-end RAG generation có citation.
 
@@ -130,6 +136,10 @@ def generate_with_citation(query: str, top_k: int = TOP_K) -> dict:
 
     Args:
         query: Câu hỏi của user
+        top_k: Số lượng chunks
+        temperature: Độ ngẫu nhiên LLM
+        score_threshold: Ngưỡng Cosine similarity trigger fallback
+        use_reranking: Có bật RRF Reranking hay không
 
     Returns:
         {
@@ -139,8 +149,12 @@ def generate_with_citation(query: str, top_k: int = TOP_K) -> dict:
         }
     """
     try:
-        # Step 1: Retrieve
-        chunks = retrieve(query, top_k=top_k)
+        # Step 1: Retrieve với các tham số tinh chỉnh
+        retrieve_kwargs = {"top_k": top_k, "use_reranking": use_reranking}
+        if score_threshold is not None:
+            retrieve_kwargs["score_threshold"] = score_threshold
+
+        chunks = retrieve(query, **retrieve_kwargs)
 
         # Step 2: Reorder
         reordered = reorder_for_llm(chunks)
@@ -157,7 +171,7 @@ def generate_with_citation(query: str, top_k: int = TOP_K) -> dict:
         api_key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
         if not api_key:
             return {
-                "answer": "Tôi không thể xác minh thông tin này từ nguồn hiện có (Thiếu API Key).",
+                "answer": "Tôi không thể xác minh thông tin này từ nguồn hiện có (Hệ thống chưa kết nối API Key).",
                 "sources": chunks if 'chunks' in locals() and isinstance(chunks, list) else [],
                 "retrieval_source": chunks[0].get("source", "hybrid") if ('chunks' in locals() and isinstance(chunks, list) and chunks) else "none"
             }
@@ -173,7 +187,7 @@ def generate_with_citation(query: str, top_k: int = TOP_K) -> dict:
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_message}
             ],
-            temperature=TEMPERATURE,
+            temperature=temperature,
             top_p=TOP_P,
         )
 
