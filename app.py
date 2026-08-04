@@ -19,6 +19,49 @@ load_dotenv()
 # Thêm project root vào sys.path để import các task từ src/
 PROJECT_ROOT = Path(__file__).parent
 sys.path.insert(0, str(PROJECT_ROOT))
+EVALUATION_RESULTS_PATH = PROJECT_ROOT / "group_project" / "evaluation" / "results.json"
+PAGEINDEX_IDS_PATH = PROJECT_ROOT / "data" / "pageindex_doc_ids.json"
+
+
+def _usable_secret(value: str | None) -> bool:
+    """Return True only for a non-empty, non-placeholder credential."""
+    if not value:
+        return False
+    lowered = value.strip().lower()
+    return bool(lowered) and not any(
+        marker in lowered for marker in ("...", "your_", "replace", "placeholder")
+    )
+
+
+def _load_evaluation_results() -> dict:
+    """Load generated RAGAS results; never invent dashboard metrics."""
+    if not EVALUATION_RESULTS_PATH.exists():
+        return {}
+    try:
+        payload = json.loads(EVALUATION_RESULTS_PATH.read_text(encoding="utf-8"))
+        return payload if payload.get("status") == "complete" else {}
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return {}
+
+
+def _metric_text(value) -> str:
+    try:
+        return f"{float(value):.4f}"
+    except (TypeError, ValueError):
+        return "N/A"
+
+
+evaluation_results = _load_evaluation_results()
+api_connected = _usable_secret(os.getenv("OPENAI_API_KEY")) or _usable_secret(
+    os.getenv("OPENROUTER_API_KEY")
+)
+pageindex_ready = _usable_secret(os.getenv("PAGEINDEX_API_KEY")) and PAGEINDEX_IDS_PATH.exists()
+hybrid_average = (
+    evaluation_results.get("configs", {})
+    .get("hybrid_rerank", {})
+    .get("averages", {})
+    .get("average")
+)
 
 # =============================================================================
 # PAGE CONFIG & MODERN GLASSMORPHISM CUSTOM CSS
@@ -313,14 +356,16 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# System Status Bar (4 Metric Cards)
+# System Status Bar (4 Metric Cards — derived from real configuration/results)
 col1, col2, col3, col4 = st.columns(4)
 with col1:
+    api_label = "🟢 Connected" if api_connected else "🟠 Not configured"
+    api_color = "#10b981" if api_connected else "#f59e0b"
     st.markdown(
-        """
+        f"""
         <div class="status-card">
             <div class="lbl">API Status</div>
-            <div class="val" style="color: #10b981;">🟢 Connected</div>
+            <div class="val" style="color: {api_color};">{api_label}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -336,21 +381,24 @@ with col2:
         unsafe_allow_html=True,
     )
 with col3:
+    pageindex_label = "🛡️ PageIndex Ready" if pageindex_ready else "⚠️ PageIndex Offline"
+    pageindex_color = "#34d399" if pageindex_ready else "#f59e0b"
     st.markdown(
-        """
+        f"""
         <div class="status-card">
             <div class="lbl">Fallback Protection</div>
-            <div class="val" style="color: #34d399;">🛡️ PageIndex Ready</div>
+            <div class="val" style="color: {pageindex_color};">{pageindex_label}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 with col4:
+    ragas_label = f"📊 {_metric_text(hybrid_average)}" if hybrid_average is not None else "⏳ Pending"
     st.markdown(
-        """
+        f"""
         <div class="status-card">
             <div class="lbl">RAGAS Benchmark</div>
-            <div class="val" style="color: #c084fc;">📊 0.4639 (+13.9%)</div>
+            <div class="val" style="color: #c084fc;">{ragas_label}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -465,8 +513,8 @@ with tab_chat:
                             source_name = meta.get("source", "Unknown")
                             doc_type = meta.get("type", "unknown")
                             score = src.get("score", 0)
-                            score_pct = round(score * 100, 1) if score <= 1.0 else round(score, 2)
-                            bar_pct = min(100.0, max(5.0, score_pct))
+                            score_label = f"RRF: {score:.4f}" if source_engine == "hybrid" else f"Rank: {score:.4f}"
+                            bar_pct = min(100.0, max(5.0, score * 100))
 
                             st.markdown(
                                 f"""
@@ -474,7 +522,7 @@ with tab_chat:
                                     <div>
                                         <strong>[{i}] {source_name}</strong>
                                         &nbsp;<span class="badge-type">{doc_type}</span>
-                                        &nbsp;<span class="badge-score">Match: {score_pct}%</span>
+                                    &nbsp;<span class="badge-score">{score_label}</span>
                                     </div>
                                     <div class="progress-bar-bg">
                                         <div class="progress-bar-fill" style="width: {bar_pct}%;"></div>
@@ -539,8 +587,8 @@ with tab_chat:
                                 source_name = meta.get("source", "Unknown")
                                 doc_type = meta.get("type", "unknown")
                                 score = src.get("score", 0)
-                                score_pct = round(score * 100, 1) if score <= 1.0 else round(score, 2)
-                                bar_pct = min(100.0, max(5.0, score_pct))
+                                score_label = f"RRF: {score:.4f}" if retrieval_source == "hybrid" else f"Rank: {score:.4f}"
+                                bar_pct = min(100.0, max(5.0, score * 100))
 
                                 st.markdown(
                                     f"""
@@ -548,7 +596,7 @@ with tab_chat:
                                         <div>
                                             <strong>[{i}] {source_name}</strong>
                                             &nbsp;<span class="badge-type">{doc_type}</span>
-                                            &nbsp;<span class="badge-score">Match: {score_pct}%</span>
+                                        &nbsp;<span class="badge-score">{score_label}</span>
                                         </div>
                                         <div class="progress-bar-bg">
                                             <div class="progress-bar-fill" style="width: {bar_pct}%;"></div>
@@ -574,61 +622,120 @@ with tab_chat:
 # -----------------------------------------------------------------------------
 with tab_eval:
     st.markdown("## 📊 **RAGAS Evaluation & A/B Testing Benchmark**")
-    st.caption("Báo cáo đánh giá chất lượng RAG trên 15 cặp Golden Q&A Dataset (So sánh Config A vs Config B)")
+    if not evaluation_results:
+        st.warning(
+            "Chưa có kết quả RAGAS hợp lệ. Dashboard không hiển thị số liệu mẫu "
+            "hoặc số liệu hard-code."
+        )
+        st.code("python -m group_project.evaluation.eval_pipeline", language="powershell")
+        st.caption(
+            "Sau khi evaluation hoàn tất, script sẽ tạo `results.json`; "
+            "tải lại trang để xem dashboard A/B."
+        )
+    else:
+        config_a = evaluation_results["configs"]["dense_only"]
+        config_b = evaluation_results["configs"]["hybrid_rerank"]
+        deltas = evaluation_results.get("delta", {})
+        avg_a = config_a["averages"]
+        avg_b = config_b["averages"]
 
-    # 4 Metric Cards Summary
-    m1, m2, m3, m4, m5 = st.columns(5)
-    with m1:
-        st.metric(label="Faithfulness", value="0.8500", delta="+0.5500 vs Dense")
-    with m2:
-        st.metric(label="Answer Relevance", value="0.5056", delta="+0.0056 vs Dense")
-    with m3:
-        st.metric(label="Context Recall", value="0.2000", delta="0.0000")
-    with m4:
-        st.metric(label="Context Precision", value="0.3000", delta="+0.3000 vs Dense")
-    with m5:
-        st.metric(label="Average Overall Score", value="0.4639", delta="+0.1389 (+13.9%)")
+        st.caption(
+            f"RAGAS trên {evaluation_results.get('dataset_size', 0)} Golden Q&A · "
+            f"Generated: {evaluation_results.get('generated_at', 'N/A')}"
+        )
 
-    st.divider()
-
-    st.subheader("📈 **Bảng So Sánh A/B Test Chi Tiết**")
-    ab_data = [
-        {"Metric": "Faithfulness (Độ trung thực)", "Config A (Dense-only)": 0.3000, "Config B (Hybrid Rerank + PageIndex)": 0.8500, "Δ (Chênh lệch)": "+0.5500"},
-        {"Metric": "Answer Relevance (Độ liên quan)", "Config A (Dense-only)": 0.5000, "Config B (Hybrid Rerank + PageIndex)": 0.5056, "Δ (Chênh lệch)": "+0.0056"},
-        {"Metric": "Context Recall (Độ phủ bằng chứng)", "Config A (Dense-only)": 0.2000, "Config B (Hybrid Rerank + PageIndex)": 0.2000, "Δ (Chênh lệch)": "+0.0000"},
-        {"Metric": "Context Precision (Độ hữu ích context)", "Config A (Dense-only)": 0.3000, "Config B (Hybrid Rerank + PageIndex)": 0.3000, "Δ (Chênh lệch)": "+0.3000"},
-        {"Metric": "AVERAGE SCORE (Điểm trung bình)", "Config A (Dense-only)": 0.3250, "Config B (Hybrid Rerank + PageIndex)": 0.4639, "Δ (Chênh lệch)": "+0.1389"},
-    ]
-    st.table(ab_data)
-
-    st.divider()
-
-    col_left, col_right = st.columns(2)
-    with col_left:
-        st.subheader("⚠️ **Bottom 3 Worst Performers**")
-        worst_data = [
-            {"Q#": 1, "Question": "Học phí hàng năm chương trình Business?", "Recall": "0.20", "Stage": "Retrieval Stage", "Root Cause": "Thiếu từ khóa chính xác trong dữ liệu"},
-            {"Q#": 2, "Question": "Hình thức & cấu trúc thanh toán học phí?", "Recall": "0.20", "Stage": "Generation Stage", "Root Cause": "LLM trả về fallback message do thiếu citation"},
-            {"Q#": 3, "Question": "Trường RMIT có KTX nội trú không?", "Recall": "0.20", "Stage": "Reranking Stage", "Root Cause": "Chưa tối ưu ngữ nghĩa thuật ngữ Việt-Anh"},
+        metric_specs = [
+            ("Faithfulness", "faithfulness"),
+            ("Answer Relevancy", "answer_relevancy"),
+            ("Context Recall", "context_recall"),
+            ("Context Precision", "context_precision"),
+            ("Average Overall", "average"),
         ]
-        st.table(worst_data)
+        metric_columns = st.columns(5)
+        for column, (label, key) in zip(metric_columns, metric_specs):
+            with column:
+                delta_value = deltas.get(key)
+                delta_text = (
+                    f"{float(delta_value):+.4f} vs Dense"
+                    if delta_value is not None
+                    else None
+                )
+                st.metric(label=label, value=_metric_text(avg_b.get(key)), delta=delta_text)
 
-    with col_right:
-        st.subheader("💡 **Đề Xuất Cải Tiến (Actionable Recommendations)**")
-        st.markdown(
-            """
-            <div class="rec-box">
-                <strong>1. Tối ưu Dynamic Overlap Chunking</strong><br>
-                <span style="color: #94a3b8; font-size: 0.9rem;">Tăng CHUNK_OVERLAP từ 10% lên 20% và dùng MarkdownHeaderTextSplitter bảo toàn cấu trúc bảng biểu.</span>
-            </div>
-            <div class="rec-box">
-                <strong>2. Tinh chỉnh Trọng số Hybrid Weights (BM25 vs Dense)</strong><br>
-                <span style="color: #94a3b8; font-size: 0.9rem;">Tăng trọng số BM25 đối với câu hỏi tra cứu con số, ngày tháng, mã học phần.</span>
-            </div>
-            <div class="rec-box">
-                <strong>3. Chuẩn hoá Few-Shot Citation Prompting</strong><br>
-                <span style="color: #94a3b8; font-size: 0.9rem;">Thêm ví dụ Few-shot trong System Prompt ép LLM luôn trích dẫn nguồn [Tên file, Năm].</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        st.divider()
+        st.subheader("📈 **Bảng so sánh A/B chi tiết**")
+        ab_data = []
+        for label, key in metric_specs:
+            delta_value = deltas.get(key)
+            ab_data.append(
+                {
+                    "Metric": label,
+                    "Config A (Dense-only)": _metric_text(avg_a.get(key)),
+                    "Config B (Hybrid + RRF)": _metric_text(avg_b.get(key)),
+                    "Δ (B - A)": (
+                        f"{float(delta_value):+.4f}" if delta_value is not None else "N/A"
+                    ),
+                }
+            )
+        st.table(ab_data)
+
+        st.divider()
+        col_left, col_right = st.columns(2)
+        with col_left:
+            st.subheader("⚠️ **Bottom 3 Worst Performers**")
+            scored_rows = []
+            for row in config_b.get("rows", []):
+                row_scores = [
+                    row.get(key)
+                    for _, key in metric_specs[:-1]
+                    if row.get(key) is not None
+                ]
+                row_average = sum(row_scores) / len(row_scores) if row_scores else 1.0
+                weakest_key = min(
+                    (key for _, key in metric_specs[:-1] if row.get(key) is not None),
+                    key=lambda key: row[key],
+                    default="N/A",
+                )
+                scored_rows.append((row_average, row, weakest_key))
+
+            worst_data = []
+            for index, (_, row, weakest_key) in enumerate(
+                sorted(scored_rows, key=lambda item: item[0])[:3], start=1
+            ):
+                worst_data.append(
+                    {
+                        "#": index,
+                        "Question": row.get("question", "")[:70],
+                        "Weakest metric": weakest_key,
+                        "Score": _metric_text(row.get(weakest_key)),
+                        "Via": row.get("retrieval_source", "none"),
+                    }
+                )
+            st.table(worst_data)
+
+        with col_right:
+            st.subheader("💡 **Cách đọc kết quả**")
+            st.markdown(
+                """
+                <div class="rec-box">
+                    <strong>Retrieval quality</strong><br>
+                    <span style="color: #94a3b8; font-size: 0.9rem;">Context Recall đo độ phủ bằng chứng; Context Precision đo tỷ lệ context hữu ích.</span>
+                </div>
+                <div class="rec-box">
+                    <strong>Generation quality</strong><br>
+                    <span style="color: #94a3b8; font-size: 0.9rem;">Faithfulness đo mức bám nguồn; Answer Relevancy đo mức trả lời đúng trọng tâm.</span>
+                </div>
+                <div class="rec-box">
+                    <strong>A/B delta</strong><br>
+                    <span style="color: #94a3b8; font-size: 0.9rem;">Delta dương nghĩa là Hybrid tốt hơn Dense-only trên metric tương ứng.</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        st.download_button(
+            "📥 Tải kết quả RAGAS JSON",
+            data=json.dumps(evaluation_results, ensure_ascii=False, indent=2),
+            file_name="ragas_results.json",
+            mime="application/json",
         )

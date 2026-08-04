@@ -1,77 +1,77 @@
 [
   {
-    "question": "Học phí hàng năm của chương trình Business tại RMIT Vietnam là bao nhiêu?",
-    "expected_answer": "Học phí chương trình Business (Kinh doanh) tại RMIT Vietnam khoảng 375.840.000 VND mỗi năm (tùy theo số tín chỉ và môn học cụ thể đăng ký).",
-    "expected_context": "Trang thông tin Học phí (Tuition Fees), mục Cử nhân Kinh doanh (Undergraduate Business Programs)."
+    "question": "Điều kiện học lực để đăng ký chương trình trao đổi sinh viên là gì?",
+    "expected_answer": "Sinh viên cần có GPA tích lũy từ 3.0 trở lên, đã hoàn thành ít nhất một năm học đại học và có IELTS 6.5 hoặc chứng chỉ tương đương.",
+    "expected_context": "news_01.md — Eligibility Requirements"
   },
   {
-    "question": "Học phí được thanh toán theo hình thức và cấu trúc như thế nào?",
-    "expected_answer": "Học phí được thanh toán theo từng học kỳ, dựa trên số lượng môn học mà sinh viên đăng ký trong học kỳ đó.",
-    "expected_context": "Trang thông tin Học phí (Tuition Fees), mục Cấu trúc thanh toán (Payment Structure)."
+    "question": "Hạn cuối đăng ký chương trình trao đổi sinh viên kỳ Fall 2025 là ngày nào?",
+    "expected_answer": "Hạn cuối nộp hồ sơ là ngày 30 tháng 3 năm 2025; phỏng vấn tuyển chọn diễn ra từ ngày 15 đến ngày 20 tháng 4 năm 2025.",
+    "expected_context": "news_01.md — Important Dates"
   },
   {
-    "question": "Trường RMIT Vietnam có cung cấp ký túc xá nội trú trong khuôn viên trường không?",
-    "expected_answer": "Trường không có ký túc xá nội trú trong khuôn viên campus, nhưng có bộ phận Dịch vụ Hỗ trợ Chỗ ở Sinh viên giúp tìm kiếm chỗ ở gần trường.",
-    "expected_context": "Trang Dịch vụ Chỗ ở Sinh viên (Accommodation Support Services)."
+    "question": "Sinh viên trao đổi có thể học ở đâu và trong bao lâu?",
+    "expected_answer": "Sinh viên có thể học một hoặc hai học kỳ tại hơn 200 trường đại học đối tác ở Australia, châu Âu, Bắc Mỹ và châu Á, trong khi vẫn đóng mức học phí tiêu chuẩn.",
+    "expected_context": "news_01.md — Global Student Exchange Program"
   },
   {
-    "question": "Làm thế nào để đăng ký mượn phòng học nhóm tại Thư viện RMIT?",
-    "expected_answer": "Sinh viên đăng ký phòng học nhóm trực tuyến thông qua Cổng dịch vụ Thư viện (Library Portal) hoặc ứng dụng RMIT với mã sinh viên.",
-    "expected_context": "Trang Hướng dẫn Thư viện (Library Services), mục Đặt phòng học nhóm (Group Study Room Booking)."
+    "question": "Thư viện cung cấp những tiện ích học tập nào trong thời gian mở cửa 24/7?",
+    "expected_answer": "Thư viện có khu học yên tĩnh ở tầng 3 và 4, phòng thảo luận nhóm, Wi-Fi tốc độ cao miễn phí, máy in, máy scan và dịch vụ an ninh ban đêm.",
+    "expected_context": "news_02.md — Key Services and Amenities"
   },
   {
-    "question": "Điều kiện xin Học bổng Thành tích Học tập (Academic Achievement Scholarship) là gì?",
-    "expected_answer": "Sinh viên cần có điểm trung bình học tập THPT từ 9.0/10 trở lên, đạt chuẩn tiếng Anh IELTS 6.5 (không kỹ năng nào dưới 6.0) và nộp bài luận cá nhân.",
-    "expected_context": "Trang Học bổng (Scholarship Policy), mục Học bổng Thành tích Học tập (Academic Achievement Scholarship)."
+    "question": "Phòng thảo luận nhóm tại thư viện có thể đặt trước bao lâu?",
+    "expected_answer": "Phòng thảo luận nhóm có thể được đặt trực tuyến trước tối đa 7 ngày.",
+    "expected_context": "news_02.md — Key Services and Amenities"
   },
   {
-    "question": "Hạn chót thanh toán học phí cho học kỳ mới là khi nào?",
-    "expected_answer": "Hạn chót đóng học phí thường rơi vào tuần thứ 2 trước khi học kỳ chính thức bắt đầu (được thông báo chi tiết trên hệ thống myRMIT).",
-    "expected_context": "Trang Chính sách Học phí (Tuition Policy), mục Hạn chót thanh toán (Payment Deadlines)."
+    "question": "Muốn vào thư viện từ 10 giờ tối đến 7 giờ sáng cần giấy tờ gì?",
+    "expected_answer": "Sinh viên phải xuất trình thẻ sinh viên vật lý hoặc thẻ sinh viên điện tử hợp lệ.",
+    "expected_context": "news_02.md — Night Access Requirement"
   },
   {
-    "question": "Dịch vụ Hỗ trợ Chỗ ở Sinh viên (Accommodation Support) tư vấn các loại hình chỗ ở nào?",
-    "expected_answer": "Dịch vụ tư vấn các căn hộ dịch vụ, phòng trọ liên kết an toàn, chung cư gần campus và chia sẻ phòng học tập cùng sinh viên khác.",
-    "expected_context": "Trang Dịch vụ Chỗ ở (Accommodation Support), mục Các hình thức cư trú."
+    "question": "Hội chợ việc làm và thực tập năm 2025 diễn ra khi nào và ở đâu?",
+    "expected_answer": "Sự kiện diễn ra từ 9:00 đến 16:30, thứ Năm ngày 10 tháng 4 năm 2025, tại Great Hall và Campus Convention Center.",
+    "expected_context": "news_03.md — Event Details"
   },
   {
-    "question": "Sinh viên được mượn tối đa bao nhiêu tài liệu/sách tại Thư viện RMIT cùng một lúc?",
-    "expected_answer": "Sinh viên chương trình Cử nhân được mượn tối đa 15 đầu sách/tài liệu in trong thời hạn 14 ngày cho mỗi lần mượn.",
-    "expected_context": "Trang Quy định Thư viện (Library Regulations), mục Mượn trả tài liệu (Borrowing Limits)."
+    "question": "Những ai có thể tham gia Hội chợ việc làm và thực tập 2025?",
+    "expected_answer": "Tất cả sinh viên và cựu sinh viên mới tốt nghiệp có thể tham gia; hơn 80 doanh nghiệp đa quốc gia, công nghệ và tài chính sẽ tuyển dụng.",
+    "expected_context": "news_03.md — Annual Career Fair and Internship Expo 2025"
   },
   {
-    "question": "Quy trình hủy đăng ký môn học (Drop Course) mà không bị tính học phí cần thực hiện trước thời điểm nào?",
-    "expected_answer": "Sinh viên phải thực hiện hủy môn trước ngày Census Date (thường là cuối tuần thứ 2 của học kỳ) để không bị tính chi phí học phần.",
-    "expected_context": "Trang Quy chế Đăng ký Học phần (Enrollment Regulations), mục Ngày Census Date và Hủy môn."
+    "question": "Người tham gia hội chợ việc làm cần chuẩn bị gì?",
+    "expected_answer": "Người tham gia được yêu cầu mặc trang phục công sở trang trọng và mang theo các bản CV đã in.",
+    "expected_context": "news_03.md — Participant Preparation"
   },
   {
-    "question": "Điều kiện duy trì học bổng qua các năm học tại RMIT Vietnam là gì?",
-    "expected_answer": "Sinh viên phải duy trì điểm trung bình tích lũy GPA tối thiểu 3.0/4.0 và không vi phạm quy chế liêm chính học thuật của nhà trường.",
-    "expected_context": "Trang Điều khoản Học bổng (Scholarship Terms & Conditions), mục Duy trì học bổng."
+    "question": "Trung tâm Campus Wellbeing cung cấp những dịch vụ sức khỏe nào?",
+    "expected_answer": "Trung tâm cung cấp khám sức khỏe ban đầu, cấp thuốc cơ bản, tư vấn tâm lý riêng cho căng thẳng, lo âu và trầm cảm, cùng các workshop về chánh niệm, giấc ngủ và quản lý thời gian.",
+    "expected_context": "news_04.md — Services Offered"
   },
   {
-    "question": "Hệ thống myRMIT được sử dụng cho những chức năng chính nào?",
-    "expected_answer": "myRMIT dùng để đăng ký học phần, xem thời khóa biểu, kiểm tra bảng điểm, thanh toán học phí trực tuyến và cập nhật thông báo từ trường.",
-    "expected_context": "Trang Hướng dẫn Công nghệ Sinh viên (Student IT Portal), mục Cổng myRMIT."
+    "question": "Làm thế nào để đặt lịch tư vấn tâm lý?",
+    "expected_answer": "Sinh viên có thể đặt lịch bảo mật qua Student Care Portal hoặc đến Student Wellbeing Center ở tầng 1, tòa nhà 2.",
+    "expected_context": "news_04.md — Booking Appointments"
   },
   {
-    "question": "Thư viện RMIT có cung cấp dịch vụ truy cập tài liệu điện tử ngoài giờ làm việc không?",
-    "expected_answer": "Có — sinh viên có thể truy cập 24/7 vào hệ thống sách điện tử (E-books), tạp chí khoa học và CSDL trực tuyến qua tài khoản sinh viên.",
-    "expected_context": "Trang Thư viện Trực tuyến (Digital Library & E-resources)."
+    "question": "Giờ làm việc của Student Wellbeing Center là khi nào?",
+    "expected_answer": "Trung tâm làm việc từ 8:00 đến 17:00, từ thứ Hai đến thứ Sáu.",
+    "expected_context": "news_04.md — Booking Appointments"
   },
   {
-    "question": "Sinh viên gặp khó khăn tài chính đột xuất có thể xin gia hạn đóng học phí không?",
-    "expected_answer": "Sinh viên có thể nộp đơn xin Kế hoạch Thanh toán Từng phần (Payment Plan) tại Phòng Dịch vụ Sinh viên trước hạn chót đóng tiền.",
-    "expected_context": "Trang Hỗ trợ Tài chính (Financial Assistance), mục Kế hoạch thanh toán linh hoạt."
+    "question": "Orientation Week có những hoạt động chính nào?",
+    "expected_answer": "Các hoạt động gồm lễ chào mừng, tham quan campus, giới thiệu tài nguyên học thuật, hội chợ câu lạc bộ và quầy hỗ trợ đăng ký IT cùng Student Portal.",
+    "expected_context": "news_05.md — Highlights of Orientation Week"
   },
   {
-    "question": "Các khu căn hộ chỗ ở liên kết của RMIT có những tiện ích an ninh nào?",
-    "expected_answer": "Các đối tác chỗ ở được RMIT xác minh đều có bảo vệ 24/7, thẻ từ thang máy, camera an ninh và hệ thống phòng cháy chữa cháy tiêu chuẩn.",
-    "expected_context": "Trang Tiêu chuẩn An toàn Chỗ ở (Accommodation Safety Standards)."
+    "question": "Sinh viên năm nhất có bắt buộc tham gia Orientation Week không?",
+    "expected_answer": "Có. Tất cả sinh viên đại học năm nhất mới nhập học bắt buộc phải tham gia Orientation Week.",
+    "expected_context": "news_05.md — Attendance Requirement"
   },
   {
-    "question": "Sinh viên đăng ký học lại (Retake) một môn học có được giảm học phí không?",
-    "expected_answer": "Không — sinh viên phải nộp 100% mức học phí hiện hành của môn học đó cho lần học lại.",
-    "expected_context": "Trang Chính sách Học lại (Course Retake Policy & Fees)."
+    "question": "Sinh viên xem lịch nhóm của Orientation Week ở đâu?",
+    "expected_answer": "Sinh viên cần kiểm tra email của trường để xem lịch dành cho nhóm được phân công.",
+    "expected_context": "news_05.md — Assigned Cohort Schedule"
   }
 ]
