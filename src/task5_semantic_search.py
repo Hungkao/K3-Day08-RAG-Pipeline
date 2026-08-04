@@ -32,7 +32,13 @@ def semantic_search(query: str, top_k: int = 10) -> list[dict]:
 
     count = collection.count()
     if count == 0:
-        return []
+        from .task4_chunking_indexing import run_pipeline
+        run_pipeline()
+        collection = get_collection()
+        count = collection.count()
+        if count == 0:
+            return []
+
 
     model = get_embedding_model()
     query_vector = model.encode(query).tolist()
